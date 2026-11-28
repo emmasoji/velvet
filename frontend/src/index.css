@@ -1,0 +1,193 @@
+:root {
+  /* /awwwards roles — Velvet Ride */
+  --ground: #F7F5F2;
+  --ink: #0B1A2E;
+  --muted: #5C6570;
+  --line: #E4DFD8;
+  --accent: #FF6B35;
+  --curtain: #12263F;
+
+  /* Aliases (keep existing class names working) */
+  --white: #ffffff;
+  --off-white: var(--ground);
+  --cream: #F0EDE8;
+  --navy: var(--ink);
+  --deep-blue: var(--curtain);
+  --electric-blue: #1E3A5F;
+  --accent-blue: #3B82C4;
+  --orange: var(--accent);
+  --coral: #FF8C42;
+  --flame: #E85D04;
+  --dark: #0D0D0D;
+  --charcoal: #1A1A1A;
+  --text: var(--ink);
+  --text-muted: var(--muted);
+  --border: var(--line);
+  --success: #2D6A4F;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(11, 26, 46, 0.08);
+  --shadow-lg: 0 12px 40px rgba(11, 26, 46, 0.12);
+
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 0.7s;
+}
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--ground);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+ul, ol {
+  list-style: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--ink);
+  color: white;
+  padding: 12px 20px;
+  z-index: 9999;
+  border-radius: 0 0 8px 0;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+.container {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: transform 0.25s var(--ease-settle), background 0.25s, box-shadow 0.25s;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: white;
+}
+.btn-primary:hover {
+  background: var(--flame);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(255, 107, 53, 0.35);
+}
+
+.btn-dark {
+  background: var(--ink);
+  color: white;
+}
+.btn-dark:hover {
+  background: var(--curtain);
+}
+
+.btn-outline {
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  background: transparent;
+}
+.btn-outline:hover {
+  background: var(--ink);
+  color: white;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 4.5vw, 3.25rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  color: var(--ink);
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.badge-new { background: var(--accent); color: white; }
+.badge-bestseller { background: var(--ink); color: white; }
+.badge-exclusive {
+  background: linear-gradient(135deg, var(--curtain), var(--electric-blue));
+  color: white;
+}
+
+/* Reveal on scroll (settle) */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity var(--dur) var(--ease-settle), transform var(--dur) var(--ease-settle);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-pulse,
+  .signature-line {
+    animation: none !important;
+  }
+}

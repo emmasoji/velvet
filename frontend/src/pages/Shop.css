@@ -1,0 +1,48 @@
+.shop-page {
+  padding: 48px 0 80px;
+  background: var(--off-white);
+  min-height: 60vh;
+}
+
+.shop-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 24px;
+}
+
+.shop-header p {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.shop-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 36px;
+}
+
+.shop-filters a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  background: white;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.shop-filters a:hover,
+.shop-filters a.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: white;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+}
