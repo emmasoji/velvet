@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -5,8 +6,13 @@ import {
   useEffect,
   useCallback,
 } from "react";
+
 import { supabase } from "../lib/supabase";
 import { testimonials } from "../data/products";
+
+import {
+  removeUnreferencedProductImages,
+} from "../lib/storageImages";
 
 const ProductsContext = createContext(null);
 
@@ -19,7 +25,9 @@ function mapProduct(row) {
     categoryId: row.category_id,
     price: Number(row.price),
     originalPrice:
-      row.original_price == null ? null : Number(row.original_price),
+      row.original_price == null
+        ? null
+        : Number(row.original_price),
     stock: row.stock,
     badge: row.badge,
     rating: Number(row.rating || 0),
@@ -54,13 +62,20 @@ export function ProductsProvider({ children }) {
 
         supabase
           .from("categories")
-          .select("id, name, slug, description, image_url, sort_order")
+          .select(
+            "id, name, slug, description, image_url, sort_order",
+          )
           .eq("is_active", true)
           .order("sort_order", { ascending: true }),
       ]);
 
-      if (productResult.error) throw productResult.error;
-      if (categoryResult.error) throw categoryResult.error;
+      if (productResult.error) {
+        throw productResult.error;
+      }
+
+      if (categoryResult.error) {
+        throw categoryResult.error;
+      }
 
       setProducts((productResult.data || []).map(mapProduct));
       setCategories(categoryResult.data || []);
@@ -79,13 +94,29 @@ export function ProductsProvider({ children }) {
       .select("*, categories(id, name, slug)")
       .single();
 
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
 
     setProducts((current) => [mapProduct(data), ...current]);
+
     return data;
   };
 
   const updateProduct = async (id, updates) => {
+    // 1. Get the previous image URLs before updating.
+    const { data: previousProduct, error: readError } =
+      await supabase
+        .from("products")
+        .select("images")
+        .eq("id", id)
+        .single();
+
+    if (readError) {
+      throw readError;
+    }
+
+    // 2. Update the database first.
     const { data, error } = await supabase
       .from("products")
       .update(updates)
@@ -93,21 +124,96 @@ export function ProductsProvider({ children }) {
       .select("*, categories(id, name, slug)")
       .single();
 
-    if (error) throw error;
+    if (error) {
+      throw error;
+    }
 
     setProducts((current) =>
-      current.map((p) => (p.id === id ? mapProduct(data) : p)),
+      current.map((product) =>
+        product.id === id ? mapProduct(data) : product,
+      ),
     );
 
-    return data;
+    // 3. Identify images that were replaced.
+    const oldImages = Array.isArray(previousProduct.images)
+      ? previousProduct.images
+      : [];
+
+    const newImages = Array.isArray(data.images)
+      ? data.images
+      : [];
+
+    const replacedImages = oldImages.filter(
+      (url) => !newImages.includes(url),
+    );
+
+    // 4. Remove old images only if no other product uses them.
+    let storageCleanupWarning = "";
+
+    try {
+      await removeUnreferencedProductImages(replacedImages);
+    } catch (cleanupError) {
+      console.error(
+        "Old product image cleanup failed:",
+        cleanupError,
+      );
+
+      storageCleanupWarning =
+        cleanupError.message ||
+        "Could not remove the old image from Storage.";
+    }
+
+    return {
+      ...data,
+      storageCleanupWarning,
+    };
   };
 
   const deleteProduct = async (id) => {
-    const { error } = await supabase.from("products").delete().eq("id", id);
+    // 1. Retrieve the product's images before deleting its row.
+    const { data: product, error: readError } = await supabase
+      .from("products")
+      .select("images")
+      .eq("id", id)
+      .single();
 
-    if (error) throw error;
+    if (readError) {
+      throw readError;
+    }
 
-    setProducts((current) => current.filter((p) => p.id !== id));
+    // 2. Delete the database record.
+    const { error } = await supabase
+      .from("products")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      throw error;
+    }
+
+    setProducts((current) =>
+      current.filter((item) => item.id !== id),
+    );
+
+    // 3. Remove images that no remaining product references.
+    let storageCleanupWarning = "";
+
+    try {
+      await removeUnreferencedProductImages(
+        Array.isArray(product.images) ? product.images : [],
+      );
+    } catch (cleanupError) {
+      console.error(
+        "Deleted product image cleanup failed:",
+        cleanupError,
+      );
+
+      storageCleanupWarning =
+        cleanupError.message ||
+        "Product was deleted, but its image could not be removed from Storage.";
+    }
+
+    return { storageCleanupWarning };
   };
 
   useEffect(() => {
@@ -137,7 +243,9 @@ export function useProducts() {
   const ctx = useContext(ProductsContext);
 
   if (!ctx) {
-    throw new Error("useProducts must be used within ProductsProvider");
+    throw new Error(
+      "useProducts must be used within ProductsProvider",
+    );
   }
 
   return ctx;

@@ -454,3 +454,46 @@ body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.product-image-upload.is-dragging {
+  border: 2px dashed #d97745;
+  background: #fff3eb;
+  box-shadow: 0 0 0 4px rgba(217, 119, 69, 0.12);
+}
+
+.product-upload-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 180px;
+  text-align: center;
+  color: #778195;
+}
+
+.product-upload-placeholder strong {
+  color: #344054;
+}
+
+.product-upload-placeholder small {
+  color: #929bad;
+}
+
+.product-image-upload-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 25, 35, 0.55);
+  color: white;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.product-image-upload.is-dragging .product-image-upload-hint {
+  opacity: 1;
+}

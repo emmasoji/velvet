@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 import { useProducts } from "../../context/ProductsContext";
 import { supabase } from "../../lib/supabase";
+import { removeStorageImages } from "../../lib/storageImages";
 import "./Admin.css";
+
 
 const emptyForm = {
   name: "",
@@ -48,6 +50,7 @@ export default function AdminProducts() {
   const [formError, setFormError] = useState("");
 
   const imageInputRef = useRef(null);
+  const [imageDragging, setImageDragging] = useState(false);
 
   const change = (field, value) => {
     setForm((current) => ({
@@ -208,8 +211,16 @@ export default function AdminProducts() {
     setFormError("");
     setMessage("");
 
+    let newlyUploadedImageUrl = "";
+
     try {
       const imageUrl = await uploadProductImage();
+
+      // Track only a newly uploaded Storage file. Existing image URLs
+      // must never be removed when a save fails.
+      if (imageFile) {
+        newlyUploadedImageUrl = imageUrl;
+      }
 
       const payload = {
         name: form.name.trim(),
@@ -232,8 +243,15 @@ export default function AdminProducts() {
         await addProduct(payload);
         setMessage("Product added successfully.");
       } else {
-        await updateProduct(editing, payload);
-        setMessage("Product updated successfully.");
+        const updatedProduct = await updateProduct(editing, payload);
+
+        if (updatedProduct?.storageCleanupWarning) {
+          setMessage(
+            `Product updated, but the previous image could not be removed: ${updatedProduct.storageCleanupWarning}`,
+          );
+        } else {
+          setMessage("Product updated successfully.");
+        }
       }
 
       setEditing(null);
@@ -242,6 +260,20 @@ export default function AdminProducts() {
       setForm(emptyForm);
     } catch (err) {
       console.error("Product save failed:", err);
+
+      // If the upload succeeded but the database save failed,
+      // remove that newly uploaded file to prevent an orphan.
+      if (newlyUploadedImageUrl) {
+        try {
+          await removeStorageImages([newlyUploadedImageUrl]);
+        } catch (cleanupError) {
+          console.error(
+            "Failed-upload image cleanup failed:",
+            cleanupError,
+          );
+        }
+      }
+
       setFormError(err.message || "Could not save product.");
     } finally {
       setSaving(false);
@@ -257,8 +289,15 @@ export default function AdminProducts() {
     setFormError("");
 
     try {
-      await deleteProduct(id);
-      setMessage("Product deleted successfully.");
+      const result = await deleteProduct(id);
+
+      if (result?.storageCleanupWarning) {
+        setMessage(
+          `Product deleted, but its image could not be removed from Storage: ${result.storageCleanupWarning}`,
+        );
+      } else {
+        setMessage("Product deleted successfully.");
+      }
     } catch (err) {
       console.error("Product deletion failed:", err);
       setFormError(err.message || "Could not delete product.");
@@ -398,18 +437,66 @@ export default function AdminProducts() {
               <div
                 className={`product-image-upload ${
                   imagePreview ? "has-image" : ""
-                }`}
-                onClick={() => imageInputRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
+                } ${imageDragging ? "is-dragging" : ""}`}
+                onClick={() => {
+                  if (!saving) imageInputRef.current?.click();
+                }}
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!saving) setImageDragging(true);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!saving) setImageDragging(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  if (!e.currentTarget.contains(e.relatedTarget)) {
+                    setImageDragging(false);
+                  }
+                }}
                 onDrop={(e) => {
                   e.preventDefault();
-                  handleImage(e.dataTransfer.files[0]);
+                  e.stopPropagation();
+                  setImageDragging(false);
+                  if (saving) return;
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) handleImage(file);
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label="Upload product image. Drag an image here or click to browse."
+                onKeyDown={(e) => {
+                  if (
+                    (e.key === "Enter" || e.key === " ") &&
+                    e.target === e.currentTarget
+                  ) {
+                    e.preventDefault();
+                    if (!saving) imageInputRef.current?.click();
+                  }
                 }}
               >
                 {imagePreview ? (
-                  <img src={imagePreview} alt="Product preview" />
+                  <>
+                    <img src={imagePreview} alt="Product preview" />
+                    <div className="product-image-upload-hint">
+                      {imageDragging
+                        ? "Drop image to replace"
+                        : "Drop another image to replace"}
+                    </div>
+                  </>
                 ) : (
-                  <span>+</span>
+                  <div className="product-upload-placeholder">
+                    <span>+</span>
+                    <strong>
+                      {imageDragging
+                        ? "Drop image here"
+                        : "Drag and drop product image"}
+                    </strong>
+                    <small>or click to browse · JPG, PNG or WebP · Max 5 MB</small>
+                  </div>
                 )}
 
                 <input
@@ -417,8 +504,10 @@ export default function AdminProducts() {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   hidden
+                  disabled={saving}
                   onChange={(e) => {
-                    handleImage(e.target.files[0]);
+                    const file = e.target.files?.[0];
+                    if (file) handleImage(file);
                     e.target.value = "";
                   }}
                 />
