@@ -509,3 +509,282 @@
   .trust-inner,
   .category-grid { grid-template-columns: 1fr; }
 }
+
+/* Homepage content loaded from Supabase */
+.home-loading {
+  min-height: 65vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* Dynamic hero product image */
+.hero-product-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  object-position: center;
+}
+
+.hero-product-empty {
+  min-height: 350px;
+}
+
+/* Dynamic story images */
+.story-img {
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* Dynamic category images */
+.category-img {
+  overflow: hidden;
+}
+
+.category-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.5s ease;
+}
+
+.category-card:hover .category-img img {
+  transform: scale(1.05);
+}
+
+/* Preserve CTA text visibility with uploaded backgrounds */
+.cta-banner {
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.cta-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Empty featured product state */
+.product-grid > p {
+  color: var(--muted);
+  padding: 24px 0;
+}
+
+
+/* =========================================
+   FLOATING HERO PRODUCT SHOWCASE
+   Custom image uploaded from Admin Homepage
+========================================= */
+
+.hero-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+}
+
+.hero-product-showcase {
+  position: relative;
+  width: 100%;
+  min-height: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.hero-product-photo {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  max-height: 520px;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  filter:
+    drop-shadow(0 18px 22px rgba(15, 20, 35, 0.16))
+    drop-shadow(0 5px 9px rgba(15, 20, 35, 0.10));
+  animation: hero-product-float 5s ease-in-out infinite;
+  transition: filter 0.3s ease;
+}
+
+.hero-product-photo:hover {
+  filter:
+    drop-shadow(0 25px 30px rgba(15, 20, 35, 0.20))
+    drop-shadow(0 8px 12px rgba(15, 20, 35, 0.12));
+}
+
+@keyframes hero-product-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.hero-product-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 300px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.hero-product-placeholder span {
+  font-size: 4rem;
+  color: var(--accent);
+  filter: drop-shadow(0 10px 12px rgba(15, 20, 35, 0.16));
+}
+
+.hero-product-placeholder p {
+  max-width: 240px;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .hero-product-showcase { min-height: 300px; }
+  .hero-product-photo {
+    max-width: 440px;
+    max-height: 400px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero-product-showcase { min-height: 240px; }
+  .hero-product-photo {
+    max-width: 100%;
+    max-height: 340px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-product-photo { animation: none; }
+}
+
+/* Admin image preview and remove control */
+.home-editor-image-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.home-editor-image-preview {
+  object-fit: contain;
+  background-color: #f4f5f7;
+  padding: 12px;
+}
+
+.home-editor-remove-image {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid #f1caca;
+  border-radius: 7px;
+  background: #fff5f5;
+  color: #c53c3c;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.home-editor-remove-image:hover {
+  background: #ffeaea;
+}
+
+.home-editor-remove-image:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+
+/* =========================================
+   BRAND STORY — SINGLE IMAGE
+========================================= */
+
+.story-images.story-images-single {
+  width: 100%;
+  height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.story-images-single .story-img.main {
+  width: 100%;
+  height: 100%;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  overflow: visible;
+  filter:
+    drop-shadow(0 16px 18px rgba(15, 20, 35, 0.16))
+    drop-shadow(0 5px 8px rgba(15, 20, 35, 0.09));
+  transition: filter 0.3s ease, transform 0.3s ease;
+}
+
+.story-images-single .story-img.main:hover {
+  transform: translateY(-4px);
+  filter:
+    drop-shadow(0 22px 24px rgba(15, 20, 35, 0.19))
+    drop-shadow(0 8px 12px rgba(15, 20, 35, 0.11));
+}
+
+/* Responsive image sizing */
+.story-images.story-images-single {
+  width: 100%;
+  height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  padding: 0;
+}
+
+.story-images-single .story-img.main {
+  width: 100%;
+  height: 100%;
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-radius: 0;
+  box-shadow: none;
+  filter:
+    drop-shadow(0 16px 18px rgba(15, 20, 35, 0.16))
+    drop-shadow(0 5px 8px rgba(15, 20, 35, 0.09));
+}
+
+@media (max-width: 900px) {
+  .story-images.story-images-single {
+    height: 380px;
+  }
+}
+
+@media (max-width: 560px) {
+  .story-images.story-images-single {
+    height: 300px;
+  }
+}

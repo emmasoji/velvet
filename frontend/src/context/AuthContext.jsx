@@ -1,88 +1,161 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react'
+import { supabase } from '../lib/supabase'
 
 const AuthContext = createContext(null)
 
-const DEMO_USERS = [
-  {
-    id: 'admin-001',
-    email: 'admin@velvetride.com',
-    password: 'admin123',
-    full_name: 'Admin User',
-    role: 'admin',
-  },
-  {
-    id: 'user-001',
-    email: 'customer@example.com',
-    password: 'customer123',
-    full_name: 'Alex Rivera',
-    role: 'customer',
-  },
-]
-
-const STORAGE_KEY = 'velvet-user'
-
-function readStoredUser() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (parsed && parsed.id && parsed.email && parsed.role) return parsed
-    return null
-  } catch {
-    return null
-  }
-}
-
 export function AuthProvider({ children }) {
-  // Initialize from localStorage synchronously so refresh keeps the session
-  const [user, setUser] = useState(() => readStoredUser())
+  const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    const stored = readStoredUser()
-    setUser(stored)
-    setLoading(false)
+  const loadProfile = useCallback(async (authUser) => {
+    if (!authUser) {
+      setUser(null)
+      return null
+    }
+
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('id, email, full_name, phone, role, avatar_url')
+      .eq('id', authUser.id)
+      .single()
+
+    if (error || !profile) {
+      console.error('Profile loading failed:', error?.message)
+      setUser(null)
+      return null
+    }
+
+    const account = {
+      ...profile,
+      email: authUser.email,
+    }
+
+    setUser(account)
+    return account
   }, [])
 
-  const login = async (email, password) => {
-    const found = DEMO_USERS.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
-    )
-    if (!found) {
-      throw new Error('Invalid email or password')
+  useEffect(() => {
+    let mounted = true
+
+    const initialize = async () => {
+      const { data: { session }, error } =
+        await supabase.auth.getSession()
+
+      if (error) {
+        console.error('Session loading failed:', error.message)
+      }
+
+      if (mounted) {
+        await loadProfile(session?.user ?? null)
+        setLoading(false)
+      }
     }
-    const session = {
-      id: found.id,
-      email: found.email,
-      full_name: found.full_name,
-      role: found.role,
+
+    initialize()
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setUser(null)
+        setLoading(false)
+        return
+      }
+
+      Promise.resolve().then(() => {
+        if (mounted) loadProfile(session.user)
+      })
+    })
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    setUser(session)
-    return session
+  }, [loadProfile])
+
+  // Shared authentication with role-specific access checks.
+  const authenticate = async (email, password, expectedRole) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+
+    if (error) throw error
+
+    const account = await loadProfile(data.user)
+
+    if (!account) {
+      await supabase.auth.signOut()
+      throw new Error('Your account profile could not be loaded.')
+    }
+
+    if (account.role !== expectedRole) {
+      await supabase.auth.signOut()
+      setUser(null)
+
+      throw new Error(
+        expectedRole === 'admin'
+          ? 'This account does not have administrator access.'
+          : 'This account is not registered as a customer account.'
+      )
+    }
+
+    return account
   }
+
+  const login = (email, password) =>
+    authenticate(email, password, 'admin')
+
+  const customerLogin = (email, password) =>
+    authenticate(email, password, 'customer')
 
   const register = async ({ email, password, full_name }) => {
-    if (DEMO_USERS.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
-      throw new Error('Email already registered')
-    }
-    const session = {
-      id: `user-${Date.now()}`,
+    const { data, error } = await supabase.auth.signUp({
       email,
-      full_name: full_name || '',
-      role: 'customer',
+      password,
+      options: {
+        data: {
+          full_name: full_name || '',
+        },
+      },
+    })
+
+    if (error) throw error
+
+    if (data.user && data.session) {
+      const account = await loadProfile(data.user)
+
+      if (account?.role !== 'customer') {
+        await supabase.auth.signOut()
+        throw new Error(
+          'Your customer profile could not be created correctly. Please contact support.'
+        )
+      }
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    setUser(session)
-    return session
+
+    return {
+      ...data,
+      requiresEmailConfirmation: !data.session,
+    }
   }
 
-  const logout = () => {
-    localStorage.removeItem(STORAGE_KEY)
+  const logout = async () => {
+    const { error } = await supabase.auth.signOut()
+
+    if (error) throw error
+
     setUser(null)
   }
 
   const isAdmin = user?.role === 'admin'
+  const isCustomer = user?.role === 'customer'
   const isAuthenticated = !!user
 
   return (
@@ -92,7 +165,9 @@ export function AuthProvider({ children }) {
         loading,
         isAuthenticated,
         isAdmin,
+        isCustomer,
         login,
+        customerLogin,
         register,
         logout,
       }}
@@ -104,6 +179,10 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
+
+  if (!ctx) {
+    throw new Error('useAuth must be used within AuthProvider')
+  }
+
   return ctx
 }

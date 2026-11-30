@@ -1,149 +1,542 @@
-import { useState } from 'react'
-import { useProducts } from '../../context/ProductsContext'
-import './Admin.css'
+import { useRef, useState } from "react";
+import { useProducts } from "../../context/ProductsContext";
+import { supabase } from "../../lib/supabase";
+import "./Admin.css";
+
+const emptyForm = {
+  name: "",
+  categoryId: "",
+  price: "",
+  originalPrice: "",
+  stock: "10",
+  badge: "",
+  description: "",
+  tags: [],
+  isFeatured: false,
+  perks: [
+    "Body-safe materials",
+    "Discreet free shipping over $60",
+    "30-day satisfaction guarantee",
+  ],
+};
+
+function makeSlug(value) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 export default function AdminProducts() {
-  const { products, updateProducts } = useProducts()
-  const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState({
-    name: '',
-    category: '',
-    price: '',
-    stock: '',
-    badge: '',
-    description: '',
-    image: '',
-  })
+  const {
+    products,
+    categories,
+    loading,
+    error,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+  } = useProducts();
+
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [formError, setFormError] = useState("");
+
+  const imageInputRef = useRef(null);
+
+  const change = (field, value) => {
+    setForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  };
+
+  const addTag = () => {
+    change("tags", [...form.tags, ""]);
+  };
+
+  const updateTag = (index, value) => {
+    change(
+      "tags",
+      form.tags.map((tag, i) => (i === index ? value : tag)),
+    );
+  };
+
+  const removeTag = (index) => {
+    change(
+      "tags",
+      form.tags.filter((_, i) => i !== index),
+    );
+  };
 
   const openNew = () => {
-    setEditing('new')
+    setEditing("new");
     setForm({
-      name: '',
-      category: 'Vibrators',
-      price: '',
-      stock: '10',
-      badge: '',
-      description: '',
-      image: '',
-    })
-  }
+      ...emptyForm,
+      categoryId: categories[0]?.id || "",
+    });
+    setImageFile(null);
+    setImagePreview("");
+    setFormError("");
+    setMessage("");
+  };
 
-  const openEdit = (p) => {
-    setEditing(p.id)
+  const openEdit = (product) => {
+    setEditing(product.id);
+
     setForm({
-      name: p.name,
-      category: p.category,
-      price: String(p.price),
-      stock: String(p.stock ?? 10),
-      badge: p.badge || '',
-      description: p.description || '',
-      image: p.image || '',
-    })
-  }
+      name: product.name,
+      categoryId: product.categoryId || "",
+      price: String(product.price),
+      originalPrice:
+        product.originalPrice == null ? "" : String(product.originalPrice),
+      stock: String(product.stock ?? 0),
+      badge: product.badge || "",
+      description: product.description || "",
+      tags: Array.isArray(product.tags) ? [...product.tags] : [],
+      isFeatured: product.isFeatured || false,
+      perks: product.perks || [],
+    });
 
-  const save = () => {
-    if (!form.name || !form.price) return
-    if (editing === 'new') {
-      const newProduct = {
-        id: Date.now(),
-        name: form.name,
-        category: form.category,
-        price: Number(form.price),
-        originalPrice: null,
-        stock: Number(form.stock) || 0,
+    setImageFile(null);
+    setImagePreview(product.image || "");
+    setFormError("");
+    setMessage("");
+  };
+
+  const handleImage = (file) => {
+    if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setFormError("Please select a JPG, PNG, or WebP image.");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError("Image must be 5MB or smaller.");
+      return;
+    }
+
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+    setFormError("");
+  };
+
+  const uploadProductImage = async () => {
+    if (!imageFile) {
+      return imagePreview || "";
+    }
+
+    const extensions = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+    };
+
+    const extension = extensions[imageFile.type];
+    const filePath = `${Date.now()}-${crypto.randomUUID()}.${extension}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("product-images")
+      .upload(filePath, imageFile, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: imageFile.type,
+      });
+
+    if (uploadError) {
+      throw uploadError;
+    }
+
+    const { data } = supabase.storage
+      .from("product-images")
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
+  };
+
+  const save = async () => {
+    if (!form.name.trim() || form.price === "") {
+      setFormError("Product name and price are required.");
+      return;
+    }
+
+    const price = Number(form.price);
+    const stock = Number(form.stock);
+
+    const originalPrice =
+      form.originalPrice === "" ? null : Number(form.originalPrice);
+
+    if (!Number.isFinite(price) || price < 0) {
+      setFormError("Enter a valid product price.");
+      return;
+    }
+
+    if (!Number.isInteger(stock) || stock < 0) {
+      setFormError("Stock must be a whole number of zero or more.");
+      return;
+    }
+
+    if (
+      originalPrice !== null &&
+      (!Number.isFinite(originalPrice) || originalPrice < 0)
+    ) {
+      setFormError("Enter a valid original price.");
+      return;
+    }
+
+    if (!form.categoryId) {
+      setFormError("Please select a category.");
+      return;
+    }
+
+    const slug = makeSlug(form.name);
+
+    if (!slug) {
+      setFormError("Enter a valid product name.");
+      return;
+    }
+
+    setSaving(true);
+    setFormError("");
+    setMessage("");
+
+    try {
+      const imageUrl = await uploadProductImage();
+
+      const payload = {
+        name: form.name.trim(),
+        slug,
+        category_id: form.categoryId,
+        price,
+        original_price: originalPrice,
+        stock,
         badge: form.badge || null,
-        description: form.description,
-        image: form.image || '',
-        rating: 0,
-        reviews: 0,
-        tags: [],
-      }
-      updateProducts([newProduct, ...products])
-    } else {
-      updateProducts(
-        products.map((p) =>
-          p.id === editing
-            ? {
-                ...p,
-                name: form.name,
-                category: form.category,
-                price: Number(form.price),
-                stock: Number(form.stock) || 0,
-                badge: form.badge || null,
-                description: form.description,
-                image: form.image || p.image || '',
-              }
-            : p
-        )
-      )
-    }
-    setEditing(null)
-  }
+        description: form.description.trim(),
+        images: imageUrl ? [imageUrl] : [],
+        tags: form.tags.map((tag) => tag.trim()).filter(Boolean),
+        is_featured: form.isFeatured,
+        is_active: true,
+        updated_at: new Date().toISOString(),
+        perks: form.perks.map((perk) => perk.trim()).filter(Boolean),
+      };
 
-  const remove = (id) => {
-    if (window.confirm('Delete this product? It will disappear from the storefront too.')) {
-      updateProducts(products.filter((p) => p.id !== id))
+      if (editing === "new") {
+        await addProduct(payload);
+        setMessage("Product added successfully.");
+      } else {
+        await updateProduct(editing, payload);
+        setMessage("Product updated successfully.");
+      }
+
+      setEditing(null);
+      setImageFile(null);
+      setImagePreview("");
+      setForm(emptyForm);
+    } catch (err) {
+      console.error("Product save failed:", err);
+      setFormError(err.message || "Could not save product.");
+    } finally {
+      setSaving(false);
     }
-  }
+  };
+
+  const remove = async (id) => {
+    if (!window.confirm("Delete this product permanently?")) {
+      return;
+    }
+
+    setMessage("");
+    setFormError("");
+
+    try {
+      await deleteProduct(id);
+      setMessage("Product deleted successfully.");
+    } catch (err) {
+      console.error("Product deletion failed:", err);
+      setFormError(err.message || "Could not delete product.");
+    }
+  };
+
+  const closeForm = () => {
+    setEditing(null);
+    setImageFile(null);
+    setImagePreview("");
+    setForm(emptyForm);
+    setFormError("");
+  };
+
+  const updatePerk = (index, value) => {
+    change(
+      "perks",
+      form.perks.map((perk, i) => (i === index ? value : perk)),
+    );
+  };
+
+  const addPerk = () => {
+    change("perks", [...form.perks, ""]);
+  };
+
+  const removePerk = (index) => {
+    change(
+      "perks",
+      form.perks.filter((_, i) => i !== index),
+    );
+  };
 
   return (
     <div>
       <div className="admin-header-row">
         <h1 className="admin-title">Products</h1>
-        <button className="btn btn-primary" onClick={openNew}>
+
+        <button
+          className="btn btn-primary"
+          onClick={openNew}
+          disabled={saving || categories.length === 0}
+        >
           + Add product
         </button>
       </div>
 
-      <p className="admin-note" style={{ marginBottom: 16 }}>
-        Changes here update the live storefront immediately (shared catalog).
-      </p>
+      {message && <p className="admin-note">{message}</p>}
+
+      {(formError || error) && (
+        <p className="admin-note" role="alert">
+          {formError || error}
+        </p>
+      )}
+
+      {categories.length === 0 && !loading && (
+        <p className="admin-note">No active categories found.</p>
+      )}
 
       {editing && (
         <div className="admin-form-card">
-          <h3>{editing === 'new' ? 'New product' : 'Edit product'}</h3>
+          <h3>{editing === "new" ? "New product" : "Edit product"}</h3>
+
           <div className="admin-form-grid">
             <label>
-              Name
-              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              Product name
+              <input
+                value={form.name}
+                onChange={(e) => change("name", e.target.value)}
+                placeholder="Enter product name"
+              />
             </label>
+
             <label>
               Category
-              <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
+              <select
+                value={form.categoryId}
+                onChange={(e) => change("categoryId", e.target.value)}
+              >
+                <option value="">Select category</option>
+
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
             </label>
+
             <label>
-              Price
-              <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
+              Selling price
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.price}
+                onChange={(e) => change("price", e.target.value)}
+              />
             </label>
+
             <label>
-              Stock
-              <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} />
+              Original price (optional)
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.originalPrice}
+                onChange={(e) => change("originalPrice", e.target.value)}
+              />
             </label>
+
+            <label>
+              Stock quantity
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={form.stock}
+                onChange={(e) => change("stock", e.target.value)}
+              />
+            </label>
+
             <label>
               Badge
-              <select value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })}>
+              <select
+                value={form.badge}
+                onChange={(e) => change("badge", e.target.value)}
+              >
                 <option value="">None</option>
                 <option value="new">New</option>
                 <option value="bestseller">Bestseller</option>
                 <option value="exclusive">Exclusive</option>
               </select>
             </label>
+
             <label className="full">
-              Image URL
-              <input
-                value={form.image}
-                onChange={(e) => setForm({ ...form, image: e.target.value })}
-                placeholder="https://… or Supabase Storage public URL"
-              />
+              Add product image
+              <div
+                className={`product-image-upload ${
+                  imagePreview ? "has-image" : ""
+                }`}
+                onClick={() => imageInputRef.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleImage(e.dataTransfer.files[0]);
+                }}
+              >
+                {imagePreview ? (
+                  <img src={imagePreview} alt="Product preview" />
+                ) : (
+                  <span>+</span>
+                )}
+
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  onChange={(e) => {
+                    handleImage(e.target.files[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
             </label>
+
+            <div className="admin-tags-field full">
+              <div className="admin-tags-heading">
+                <label className="admin-tags-label">Tags</label>
+
+                <button
+                  type="button"
+                  className="admin-add-tag"
+                  onClick={addTag}
+                  disabled={saving}
+                >
+                  <span>+</span> Add
+                </button>
+              </div>
+
+              <div className="admin-tags-list">
+                {form.tags.map((tag, index) => (
+                  <div className="admin-tag-row" key={index}>
+                    <input
+                      type="text"
+                      value={tag}
+                      onChange={(e) => updateTag(index, e.target.value)}
+                      placeholder="Enter tag"
+                      aria-label={`Tag ${index + 1}`}
+                    />
+
+                    <button
+                      type="button"
+                      className="admin-remove-tag"
+                      onClick={() => removeTag(index)}
+                      aria-label={`Remove tag ${index + 1}`}
+                      disabled={saving}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="admin-tags-field full">
+              <div className="admin-tags-heading">
+                <label className="admin-tags-label">Product perks</label>
+
+                <button
+                  type="button"
+                  className="admin-add-tag"
+                  onClick={addPerk}
+                  disabled={saving}
+                >
+                  <span>+</span> Add
+                </button>
+              </div>
+
+              <div className="admin-tags-list">
+                {form.perks.map((perk, index) => (
+                  <div className="admin-tag-row" key={index}>
+                    <input
+                      value={perk}
+                      onChange={(e) => updatePerk(index, e.target.value)}
+                      placeholder="Enter product perk"
+                      aria-label={`Product perk ${index + 1}`}
+                    />
+
+                    <button
+                      type="button"
+                      className="admin-remove-tag"
+                      onClick={() => removePerk(index)}
+                      disabled={saving}
+                      aria-label={`Remove perk ${index + 1}`}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <label className="full">
               Description
-              <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} />
+              <textarea
+                value={form.description}
+                onChange={(e) => change("description", e.target.value)}
+                rows={4}
+              />
+            </label>
+
+            <label className="full admin-featured-option">
+              <input
+                type="checkbox"
+                checked={form.isFeatured}
+                onChange={(e) => change("isFeatured", e.target.checked)}
+              />
+              Feature this product
             </label>
           </div>
+
           <div className="admin-form-actions">
-            <button className="btn btn-primary" onClick={save}>Save</button>
-            <button className="btn btn-outline" onClick={() => setEditing(null)}>Cancel</button>
+            <button
+              className="btn btn-primary"
+              onClick={save}
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save product"}
+            </button>
+
+            <button
+              className="btn btn-outline"
+              onClick={closeForm}
+              disabled={saving}
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}
@@ -161,30 +554,58 @@ export default function AdminProducts() {
               <th></th>
             </tr>
           </thead>
+
           <tbody>
-            {products.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  {p.image ? (
-                    <img src={p.image} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6 }} />
-                  ) : (
-                    '—'
-                  )}
-                </td>
-                <td>{p.name}</td>
-                <td>{p.category}</td>
-                <td>${p.price}</td>
-                <td>{p.stock ?? '—'}</td>
-                <td>{p.badge || '—'}</td>
-                <td className="actions">
-                  <button onClick={() => openEdit(p)}>Edit</button>
-                  <button className="danger" onClick={() => remove(p.id)}>Delete</button>
-                </td>
+            {loading ? (
+              <tr>
+                <td colSpan="7">Loading products...</td>
               </tr>
-            ))}
+            ) : products.length === 0 ? (
+              <tr>
+                <td colSpan="7">No products yet. Add your first product.</td>
+              </tr>
+            ) : (
+              products.map((product) => (
+                <tr key={product.id}>
+                  <td>
+                    {product.image ? (
+                      <img
+                        src={product.image}
+                        alt=""
+                        style={{
+                          width: 40,
+                          height: 40,
+                          objectFit: "cover",
+                          borderRadius: 6,
+                        }}
+                      />
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+
+                  <td>{product.name}</td>
+                  <td>{product.category}</td>
+                  <td>${product.price.toFixed(2)}</td>
+                  <td>{product.stock}</td>
+                  <td>{product.badge || "—"}</td>
+
+                  <td className="actions">
+                    <button onClick={() => openEdit(product)}>Edit</button>
+
+                    <button
+                      className="danger"
+                      onClick={() => remove(product.id)}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
     </div>
-  )
+  );
 }

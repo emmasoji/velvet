@@ -1,3 +1,4 @@
+
 import { Link } from 'react-router-dom'
 import { Search, ShoppingBag, Menu, X, User } from 'lucide-react'
 import { useState } from 'react'
@@ -8,30 +9,50 @@ import './Navbar.css'
 
 export default function Navbar() {
   const { totalItems, openCart } = useCart()
-  const { isAuthenticated, user, logout } = useAuth()
+  const { isCustomer } = useAuth()
+
   const [mobileOpen, setMobileOpen] = useState(false)
   const [trackOpen, setTrackOpen] = useState(false)
+
+  const accountPath = isCustomer ? '/account' : '/account/login'
+
+  const closeMobileMenu = () => setMobileOpen(false)
 
   return (
     <>
       <header className="navbar">
         <div className="container navbar-inner">
-          <Link to="/" className="logo">
+          <Link to="/" className="logo" onClick={closeMobileMenu}>
             <span className="logo-icon">◆</span>
             <span className="logo-text">VELVET RIDE</span>
           </Link>
 
           <nav className={`nav-links ${mobileOpen ? 'open' : ''}`}>
-            <Link to="/shop" onClick={() => setMobileOpen(false)}>Shop All</Link>
-            <Link to="/shop?cat=vibrators" onClick={() => setMobileOpen(false)}>Vibrators</Link>
-            <Link to="/shop?cat=couples" onClick={() => setMobileOpen(false)}>Couples</Link>
-            <Link to="/shop?cat=wands" onClick={() => setMobileOpen(false)}>Wands</Link>
-            <Link to="/shop?cat=accessories" onClick={() => setMobileOpen(false)}>Accessories</Link>
+            <Link to="/shop" onClick={closeMobileMenu}>
+              Shop All
+            </Link>
+
+            <Link to="/shop?cat=vibrators" onClick={closeMobileMenu}>
+              Vibrators
+            </Link>
+
+            <Link to="/shop?cat=couples" onClick={closeMobileMenu}>
+              Couples
+            </Link>
+
+            <Link to="/shop?cat=wands" onClick={closeMobileMenu}>
+              Wands
+            </Link>
+
+            <Link to="/shop?cat=accessories" onClick={closeMobileMenu}>
+              Accessories
+            </Link>
+
             <button
               className="nav-track-btn"
               onClick={() => {
                 setTrackOpen(true)
-                setMobileOpen(false)
+                closeMobileMenu()
               }}
             >
               Track Order
@@ -42,32 +63,44 @@ export default function Navbar() {
             <button className="icon-btn" aria-label="Search">
               <Search size={20} />
             </button>
-            {isAuthenticated ? (
-              <div className="nav-user">
-                <button className="icon-btn" onClick={logout} title="Logout">
-                  <User size={20} />
-                </button>
-              </div>
-            ) : (
-              <Link to="/login" className="icon-btn" aria-label="Login">
-                <User size={20} />
-              </Link>
-            )}
-            <button className="icon-btn cart-btn" onClick={openCart} aria-label="Cart">
+
+            <Link
+              to={accountPath}
+              className="icon-btn"
+              aria-label={isCustomer ? 'My account' : 'Customer sign in'}
+              title={isCustomer ? 'My account' : 'Customer sign in'}
+              onClick={closeMobileMenu}
+            >
+              <User size={20} />
+            </Link>
+
+            <button
+              className="icon-btn cart-btn"
+              onClick={openCart}
+              aria-label="Cart"
+            >
               <ShoppingBag size={20} />
-              {totalItems > 0 && <span className="cart-count">{totalItems}</span>}
+              {totalItems > 0 && (
+                <span className="cart-count">{totalItems}</span>
+              )}
             </button>
+
             <button
               className="icon-btn mobile-toggle"
               onClick={() => setMobileOpen(!mobileOpen)}
-              aria-label="Menu"
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileOpen}
             >
               {mobileOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </div>
       </header>
-      <TrackOrderModal isOpen={trackOpen} onClose={() => setTrackOpen(false)} />
+      <TrackOrderModal
+        isOpen={trackOpen}
+        onClose={() => setTrackOpen(false)}
+      />
     </>
   )
 }
+ 

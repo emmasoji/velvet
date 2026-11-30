@@ -33,4 +33,4 @@ export default function OrderSuccess() {
       </div>
     </div>
   )
-}
+} 

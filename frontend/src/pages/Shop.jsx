@@ -1,63 +1,106 @@
-import { useSearchParams } from 'react-router-dom'
+
+import { useSearchParams, Link } from 'react-router-dom'
 import { useProducts } from '../context/ProductsContext'
 import ProductCard from '../components/ProductCard'
 import './Shop.css'
 
-const categoryLabels = {
-  vibrators: 'Vibrators',
-  couples: 'For Couples',
-  wands: 'Wands & Massagers',
-  accessories: 'Accessories & Lube',
-  bullets: 'Bullets',
-  clitoral: 'Clitoral',
-  prostate: 'Prostate',
-  bondage: 'Bondage',
-}
-
 export default function Shop() {
   const [searchParams] = useSearchParams()
-  const cat = searchParams.get('cat')
-  const { products } = useProducts()
+  const selectedSlug = searchParams.get('cat')
 
-  const filtered = cat
-    ? products.filter(
-        (p) =>
-          p.category?.toLowerCase().includes(cat) ||
-          p.tags?.some((t) => t.includes(cat))
-      )
+  const { products, categories, loading, error } = useProducts()
+
+  // Find the actual database category using its slug.
+  const selectedCategory = categories.find(
+    (category) =>
+      category.slug === selectedSlug ||
+      category.id === selectedSlug
+  )
+
+  // Match products using their saved category UUID.
+  const filteredProducts = selectedSlug
+    ? selectedCategory
+      ? products.filter(
+          (product) =>
+            String(product.categoryId) === String(selectedCategory.id)
+        )
+      : []
     : products
-
-  const display = filtered.length > 0 ? filtered : products
 
   return (
     <div className="shop-page">
       <div className="container">
         <div className="shop-header">
           <h1 className="section-title">
-            {cat ? categoryLabels[cat] || 'Shop' : 'All Products'}
+            {selectedSlug
+              ? selectedCategory?.name || 'Category not found'
+              : 'All Products'}
           </h1>
-          <p>{display.length} products</p>
+
+          <p>
+            {loading
+              ? 'Loading products...'
+              : `${filteredProducts.length} products`}
+          </p>
         </div>
 
         <div className="shop-filters">
-          <a href="/shop" className={!cat ? 'active' : ''}>
+          <Link
+            to="/shop"
+            className={!selectedSlug ? 'active' : ''}
+          >
             All
-          </a>
-          {Object.entries(categoryLabels).map(([key, label]) => (
-            <a
-              key={key}
-              href={`/shop?cat=${key}`}
-              className={cat === key ? 'active' : ''}
+          </Link>
+
+          {categories.map((category) => (
+            <Link
+              key={category.id}
+              to={`/shop?cat=${encodeURIComponent(category.slug)}`}
+              className={
+                selectedSlug === category.slug ||
+                selectedSlug === category.id
+                  ? 'active'
+                  : ''
+              }
             >
-              {label}
-            </a>
+              {category.name}
+            </Link>
           ))}
         </div>
 
+        {error && (
+          <p className="admin-note" role="alert">
+            {error}
+          </p>
+        )}
+
         <div className="shop-grid">
-          {display.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
+          {loading ? (
+            <p>Loading products...</p>
+          ) : filteredProducts.length > 0 ? (
+            filteredProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+              />
+            ))
+          ) : (
+            <div className="shop-empty">
+              <h3>
+                {selectedSlug
+                  ? 'No products in this category yet.'
+                  : 'No products available yet.'}
+              </h3>
+
+              <p>Check back later for new additions.</p>
+
+              {selectedSlug && (
+                <Link to="/shop" className="btn btn-outline">
+                  View all products
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

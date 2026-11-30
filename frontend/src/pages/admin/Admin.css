@@ -1,3 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&display=swap');
+
+:root {
+  --font-display: 'IBM Plex Sans', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+}
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
 .admin-layout {
   display: flex;
   min-height: 100vh;
@@ -291,4 +302,155 @@
   .admin-form-grid {
     grid-template-columns: 1fr;
   }
+}
+.product-image-upload {
+  width: 100%;
+  min-height: 190px;
+  border: 2px dashed var(--border, #ccc);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--surface, #fafafa);
+  transition: border-color 0.2s ease;
+}
+
+.product-image-upload:hover {
+  border-color: var(--primary, #8b5cf6);
+}
+
+.product-image-upload span {
+  font-size: 48px;
+  color: #888;
+}
+
+.product-image-upload img {
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+}
+
+.admin-featured-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-featured-option input {
+  width: auto;
+}
+/* IBM Plex Sans throughout the admin interface */
+.admin-layout,
+.admin-layout button,
+.admin-layout input,
+.admin-layout select,
+.admin-layout textarea {
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
+.admin-title,
+.admin-form-card h3,
+.admin-denied h2 {
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
+/* Product tags */
+.admin-tags-field {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-tags-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-tags-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.admin-add-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: white;
+  color: var(--navy);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-add-tag:hover {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.admin-add-tag span {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.admin-tags-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.admin-tag-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.admin-tag-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.admin-tag-row input:focus {
+  border-color: var(--accent-blue);
+}
+
+.admin-remove-tag {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: white;
+  color: #b91c1c;
+  font-size: 1.3rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.admin-remove-tag:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.admin-add-tag:disabled,
+.admin-remove-tag:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
