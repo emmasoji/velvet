@@ -11,6 +11,15 @@
   </head>
   <body>
     <div id="root"></div>
+    <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+    <script>
+      if (window.eruda) {
+        window.eruda.init()
+        console.log("VELVET DEBUGGER INITIALIZED")
+      } else {
+        console.error("ERUDA FAILED TO LOAD")
+      }
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

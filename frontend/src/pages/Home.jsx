@@ -447,15 +447,12 @@ export default function Home() {
             `,
               }
             : undefined
-        }>
+        }
+      >
         <div className="container">
-          <div className="section-header reveal">
+          <div className="section-header featured-header reveal">
             <h2 className="section-title">{content.featured.title}</h2>
-
-            <Link to="/shop" className="btn btn-outline">
-              View all
-              <ArrowRight size={16} />
-            </Link>
+            {/* View all moved to section footer */}
           </div>
 
           <div className="product-grid home-featured-grid">
@@ -463,7 +460,8 @@ export default function Home() {
               <div
                 key={product.id}
                 className="reveal"
-                style={{ transitionDelay: `${index * 80}ms` }}>
+                style={{ transitionDelay: `${index * 80}ms` }}
+              >
                 <ProductCard product={product} variant="home-featured" />
               </div>
             ))}
@@ -472,9 +470,17 @@ export default function Home() {
               <p>No products are available yet. Check back soon.</p>
             )}
           </div>
+
+          <div className="featured-footer reveal">
+            <Link to="/shop" className="featured-view-all">
+              View all
+              <ArrowRight size={14} />
+            </Link>
+          </div>
         </div>
       </section>
     ),
+
 
     categories: (
       <section className="categories" key="categories">
