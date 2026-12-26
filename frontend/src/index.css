@@ -24,9 +24,9 @@
   --text-muted: var(--muted);
   --border: var(--line);
   --success: #2D6A4F;
-
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  
+  --font-display: "Roboto Condensed", sans-serif;
+  --font-body: "Roboto Condensed", sans-serif;
 
   --radius: 12px;
   --radius-sm: 8px;
@@ -55,6 +55,14 @@ body {
   background: var(--ground);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
 img {

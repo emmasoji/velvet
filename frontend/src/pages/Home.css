@@ -1141,3 +1141,115 @@
     gap: 6px;
   }
 }
+
+
+/* =========================================
+   PRODUCT RANGE — THREE-ROW SVG MARQUEE
+========================================= */
+
+.product-range {
+  overflow: hidden;
+  background: #fff;
+}
+
+.product-range .categories-title {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.product-range-marquees {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  overflow: hidden;
+  padding: 12px 0;
+}
+
+.product-range-marquee {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.product-range-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: product-range-scroll 55s linear infinite;
+}
+
+.product-range-set {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 48px;
+  padding-right: 48px;
+}
+
+.product-range-icon {
+  width: 60px;
+  height: 60px;
+  flex: 0 0 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-range-icon img {
+  display: block;
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.product-range-row-2 .product-range-track {
+  animation-name: product-range-scroll-reverse;
+  animation-duration: 65s;
+}
+
+.product-range-row-3 .product-range-track {
+  animation-duration: 48s;
+}
+
+.product-range-marquee:hover .product-range-track {
+  animation-play-state: paused;
+}
+
+@keyframes product-range-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes product-range-scroll-reverse {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 560px) {
+  .product-range-marquees {
+    gap: 24px;
+  }
+
+  .product-range-set {
+    gap: 30px;
+    padding-right: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-range-track {
+    animation: none;
+  }
+
+  .product-range-marquee {
+    overflow-x: auto;
+  }
+}

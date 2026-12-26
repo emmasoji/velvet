@@ -1,19 +1,33 @@
+
 import { Link } from 'react-router-dom'
+import { useBranding } from '../lib/useBranding'
 import './Footer.css'
 
 export default function Footer() {
+  const branding = useBranding()
+
   return (
     <footer className="footer">
       <div className="container footer-grid">
         <div className="footer-brand">
-          <Link to="/" className="logo">
-            <span className="logo-icon">◆</span>
-            <span className="logo-text">VELVET RIDE</span>
+          <Link to="/" className="logo" style={{ width: "60px" }}>
+            {branding.logoUrl ? (
+              <img
+                className="logo-image"
+                src={branding.logoUrl}
+                alt="Ovelle"
+                style={{ width: `${branding.logoWidth}px` }}
+              />
+            ) : (
+              <span className="logo-text">ovelle</span>
+            )}
           </Link>
+
           <p>
             Designing pleasure products for curious minds and confident lovers.
             Body-safe. Discreet. Unapologetic.
           </p>
+
           <div className="newsletter">
             <p>Get 15% off your first order</p>
             <form onSubmit={(e) => e.preventDefault()}>
@@ -52,7 +66,7 @@ export default function Footer() {
 
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
-          <p>© 2026 Velvet Ride. All rights reserved.</p>
+          <p>© 2026 Ovelle. All rights reserved.</p>
           <div className="footer-links">
             <a href="#">Privacy</a>
             <a href="#">Terms</a>

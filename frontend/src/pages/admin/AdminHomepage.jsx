@@ -12,6 +12,10 @@ import { useProducts } from "../../context/ProductsContext";
 import "./AdminHomepage.css";
 
 const DEFAULT_CONTENT = {
+  branding: {
+  logoUrl: "",
+  logoWidth: 60,
+},
   hero: {
     eyebrow: "Body-safe · Discreet · Considered",
     title: "Pleasure",
@@ -227,6 +231,10 @@ export default function AdminHomepage() {
     const merged = {
       ...clone(DEFAULT_CONTENT),
       ...saved,
+      branding: {
+  ...DEFAULT_CONTENT.branding,
+  ...(saved.branding || {}),
+},
       hero: {
         ...DEFAULT_CONTENT.hero,
         ...(saved.hero || {}),
@@ -326,6 +334,9 @@ export default function AdminHomepage() {
 
       setContent((current) => {
         const next = clone(current);
+        if (fieldPath === "branding.logoUrl") {
+  next.branding.logoUrl = imageUrl;
+        }
 
         if (fieldPath === "hero.image") next.hero.image = imageUrl;
         if (fieldPath === "story.image1") next.story.image1 = imageUrl;
@@ -460,6 +471,7 @@ export default function AdminHomepage() {
   };
 
   const tabs = [
+    ["branding", "Branding"],
     ["hero", "Hero"],
     ["trust", "Trust bar"],
     ["story", "Brand story"],
@@ -512,6 +524,22 @@ export default function AdminHomepage() {
       </div>
 
       <div className="home-editor-panel">
+        {activeTab === "branding" && (
+  <>
+    <div className="home-editor-section-heading">
+      <h2>Store branding</h2>
+      <p>Manage the Ovelle logo displayed across your storefront.</p>
+    </div>
+
+    <ImageUpload
+      label="Ovelle logo"
+      value={content.branding.logoUrl}
+      uploading={uploading === "branding.logoUrl"}
+      onUpload={(file) => uploadImage(file, "branding.logoUrl")}
+      onRemove={() => updateSection("branding", "logoUrl", "")}
+    />
+ </>
+)}
         {activeTab === "hero" && (
           <>
             <div className="home-editor-section-heading">

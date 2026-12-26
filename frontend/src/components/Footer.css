@@ -109,3 +109,11 @@
     text-align: center;
   }
 }
+
+.footer-brand .logo-image {
+  max-height: 58px;
+}
+
+.footer-brand .logo-text {
+  color: var(--orange);
+}

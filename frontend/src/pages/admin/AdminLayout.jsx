@@ -60,7 +60,7 @@ export default function AdminLayout() {
     <div className="admin-layout">
       <aside className="admin-sidebar">
         <div className="admin-brand">
-          <span className="logo-icon">◆</span> Velvet Admin
+           Ovelle Admin
         </div>
 
         <nav>

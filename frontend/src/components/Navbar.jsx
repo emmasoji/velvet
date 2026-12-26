@@ -4,12 +4,14 @@ import { Search, ShoppingBag, Menu, X, User } from 'lucide-react'
 import { useState } from 'react'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
+import { useBranding } from '../lib/useBranding'
 import TrackOrderModal from './TrackOrderModal'
 import './Navbar.css'
 
 export default function Navbar() {
   const { totalItems, openCart } = useCart()
   const { isCustomer } = useAuth()
+  const branding = useBranding()
 
   const [mobileOpen, setMobileOpen] = useState(false)
   const [trackOpen, setTrackOpen] = useState(false)
@@ -22,9 +24,17 @@ export default function Navbar() {
     <>
       <header className="navbar">
         <div className="container navbar-inner">
-          <Link to="/" className="logo" onClick={closeMobileMenu}>
-            <span className="logo-icon">◆</span>
-            <span className="logo-text">VELVET RIDE</span>
+          <Link to="/" className="logo" style={{ width: "60px" }} onClick={closeMobileMenu}>
+            {branding.logoUrl ? (
+              <img
+                className="logo-image"
+                src={branding.logoUrl}
+                alt="Ovelle"
+                style={{ width: `${branding.logoWidth}px` }}
+              />
+            ) : (
+              <span className="logo-text">ovelle</span>
+            )}
           </Link>
 
           <nav className={`nav-links ${mobileOpen ? 'open' : ''}`}>
@@ -96,6 +106,7 @@ export default function Navbar() {
           </div>
         </div>
       </header>
+
       <TrackOrderModal
         isOpen={trackOpen}
         onClose={() => setTrackOpen(false)}
@@ -103,4 +114,3 @@ export default function Navbar() {
     </>
   )
 }
- 

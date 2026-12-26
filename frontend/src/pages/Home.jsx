@@ -14,6 +14,58 @@ import { supabase } from "../lib/supabase";
 import ProductCard from "../components/ProductCard";
 import "./Home.css";
 
+const PRODUCT_RANGE_ICONS = [
+  "willy-clone.svg",
+  "light.svg",
+  "male-enhancement.svg",
+  "contraception.svg",
+  "vibrator-for-anal.svg",
+  "doxycycline.svg",
+  "collar-studs.svg",
+  "funny-gag.svg",
+  "anal-sex-toys.svg",
+  "anal-sex.svg",
+  "anal-sex-toys-2.svg",
+  "heart-disease.svg",
+  "technology.svg",
+  "egg-vibrators-for-women.svg",
+  "ball-gags.svg",
+  "sex-toys.svg",
+  "horse-riding.svg",
+  "masturbation.svg",
+  "dildos-with-a-double-end.svg",
+  "tenga.svg",
+  "briefs.svg",
+  "personal-lubricant.svg",
+  "dildo-harnesses.svg",
+  "handcuffs-key.svg",
+  "adult.svg",
+  "spanking.svg",
+  "vibrator.svg",
+  "underwear.svg",
+  "biology.svg",
+  "sex-toys-2.svg",
+  "tickler.svg",
+  "gspot-stimulation.svg",
+  "whip.svg",
+  "underwear-2.svg",
+  "silicone-doll.svg",
+  "chastity-belt-for-women.svg",
+];
+
+const PRODUCT_RANGE_ROWS = [
+  PRODUCT_RANGE_ICONS.slice(0, 12),
+  PRODUCT_RANGE_ICONS.slice(12, 24),
+  PRODUCT_RANGE_ICONS.slice(24, 36),
+];
+
+function formatIconName(filename) {
+  return filename
+    .replace(".svg", "")
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 const DEFAULT_CONTENT = {
   hero: {
     eyebrow: "Body-safe · Discreet · Considered",
@@ -77,7 +129,7 @@ const DEFAULT_CONTENT = {
   },
 
   categories: {
-    title: "Find your\nnext favourite",
+    title: "Product Range",
     categoryCards: [],
   },
 
@@ -451,7 +503,7 @@ export default function Home() {
       >
         <div className="container">
           <div className="section-header featured-header reveal">
-            <h2 className="section-title">{content.featured.title}</h2>
+            <h2 className="section-title" style={{ color: "#d97745" }}>{content.featured.title}</h2>
             {/* View all moved to section footer */}
           </div>
 
@@ -471,7 +523,7 @@ export default function Home() {
             )}
           </div>
 
-          <div className="featured-footer reveal">
+          <div className="featured-footer reveal" style={{ color: "#d97745" }}>
             <Link to="/shop" className="featured-view-all">
               View all
               <ArrowRight size={14} />
@@ -483,44 +535,40 @@ export default function Home() {
 
 
     categories: (
-      <section className="categories" key="categories">
+      <section className="categories product-range" key="categories">
         <div className="container">
-          <h2 className="section-title categories-title reveal">
-            {content.categories.title.split("\n").map((line, index) => (
-              <span key={index}>
-                {index > 0 && <br />}
-                {line}
-              </span>
-            ))}
+          <h2 className="section-title categories-title reveal" style={{ color: "#d97745" }}>
+            Product Range
           </h2>
 
-          <div className="category-grid">
-            {categoryCards.map((category, index) => (
-              <Link
-                key={category.id}
-                to={`/shop?cat=${encodeURIComponent(category.slug)}`}
-                className="category-card reveal"
-                style={{ transitionDelay: `${index * 60}ms` }}>
-                <div className="category-img">
-                  {category.image ? (
-                    <img
-                      src={category.image}
-                      alt={category.name}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="cat-placeholder">
-                      {category.name?.[0] || "V"}
+          <div className="product-range-marquees">
+            {PRODUCT_RANGE_ROWS.map((row, rowIndex) => (
+              <div
+                className={`product-range-marquee product-range-row-${rowIndex + 1}`}
+                key={`product-range-${rowIndex}`}
+              >
+                <div className="product-range-track">
+                  {[0, 1].map((copy) => (
+                    <div
+                      className="product-range-set"
+                      key={copy}
+                      aria-hidden={copy === 1 ? "true" : undefined}
+                    >
+                      {row.map((filename) => (
+                        <div className="product-range-icon" key={filename}>
+                          <img
+                            src={`/product-icons/${filename}`}
+                            alt={copy === 0 ? formatIconName(filename) : ""}
+                            width="60"
+                            height="60"
+                            loading="lazy"
+                          />
+                        </div>
+                      ))}
                     </div>
-                  )}
+                  ))}
                 </div>
-
-                <div className="category-info">
-                  <h3>{category.name}</h3>
-                  <p>{category.description}</p>
-                  <span className="cat-count">{category.count} products →</span>
-                </div>
-              </Link>
+              </div>
             ))}
           </div>
         </div>
@@ -531,19 +579,6 @@ export default function Home() {
       <section className="testimonials" key="testimonials">
         <div className="container">
           <div className="testimonials-heading reveal">
-            <div>
-              <p className="testimonials-eyebrow">THE VELVET RIDE EXPERIENCE</p>
-
-              <h2 className="section-title">
-                {content.testimonials.title.split("\n").map((line, index) => (
-                  <span key={index}>
-                    {index > 0 && <br />}
-                    {line}
-                  </span>
-                ))}
-              </h2>
-            </div>
-
             <p className="testimonials-sub">{content.testimonials.subtitle}</p>
           </div>
 
@@ -599,44 +634,6 @@ export default function Home() {
       </section>
     ),
 
-    cta: (
-      <section
-        className="cta-banner"
-        key="cta"
-        style={
-          content.cta.backgroundImage
-            ? {
-                backgroundImage: `linear-gradient(135deg, rgba(11, 26, 46, 0.88), rgba(11, 26, 46, 0.72)), url("${content.cta.backgroundImage}")`,
-              }
-            : undefined
-        }>
-        <div className="container cta-inner reveal">
-          <div className="cta-content">
-            <h2>
-              {content.cta.title.split("\n").map((line, index) => (
-                <span key={index}>
-                  {index > 0 && <br />}
-                  {line}
-                </span>
-              ))}
-            </h2>
-
-            <p>{content.cta.description}</p>
-
-            <Link
-              to={content.cta.buttonLink || "/shop"}
-              className="btn btn-primary">
-              {content.cta.buttonText}
-              <ArrowRight size={18} />
-            </Link>
-          </div>
-
-          <div className="cta-visual">
-            <div className="cta-shape" />
-          </div>
-        </div>
-      </section>
-    ),
   };
 
   const order = [
