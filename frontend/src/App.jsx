@@ -1,5 +1,6 @@
 
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
 
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -23,10 +24,18 @@ import AdminOrders from './pages/admin/AdminOrders'
 import AdminHomepage from './pages/admin/AdminHomepage'
 
 import { useAuth } from './context/AuthContext'
-
 import './App.css'
 
-// Protect customer-only routes
+function ScrollToTop() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return null
+}
+
 function CustomerRoute({ children }) {
   const { loading, isAuthenticated, isCustomer } = useAuth()
 
@@ -51,14 +60,77 @@ function CustomerRoute({ children }) {
   return children
 }
 
+function StorefrontLayout() {
+  const location = useLocation()
+  const isProductDetail = location.pathname.startsWith('/product/')
+
+  return (
+    <>
+      <ScrollToTop />
+
+      {!isProductDetail && (
+        <>
+          <a href="#main-content" className="skip-link">
+            Skip to content
+          </a>
+          <Navbar />
+        </>
+      )}
+
+      <main
+        id="main-content"
+        className={isProductDetail ? 'product-fullscreen-main' : ''}
+      >
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/product/:id" element={<ProductDetail />} />
+
+          <Route
+            path="/login"
+            element={<Navigate to="/admin/login" replace />}
+          />
+
+          <Route path="/account/login" element={<CustomerLogin />} />
+          <Route path="/account/register" element={<CustomerRegister />} />
+
+          <Route
+            path="/account"
+            element={
+              <CustomerRoute>
+                <CustomerAccount />
+              </CustomerRoute>
+            }
+          />
+
+          <Route
+            path="/register"
+            element={<Navigate to="/account/register" replace />}
+          />
+
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/order-success" element={<OrderSuccess />} />
+
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
+        </Routes>
+      </main>
+
+      {!isProductDetail && <Footer />}
+
+      <CartDrawer />
+    </>
+  )
+}
+
 function App() {
   return (
     <div className="app">
       <Routes>
-        {/* ADMIN LOGIN */}
         <Route path="/admin/login" element={<Login />} />
 
-        {/* ADMIN DASHBOARD */}
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="homepage" element={<AdminHomepage />} />
@@ -66,80 +138,7 @@ function App() {
           <Route path="orders" element={<AdminOrders />} />
         </Route>
 
-        {/* STOREFRONT */}
-        <Route
-          path="*"
-          element={
-            <>
-              <a href="#main-content" className="skip-link">
-                Skip to content
-              </a>
-
-              <Navbar />
-
-              <main id="main-content">
-                <Routes>
-                  {/* Public pages */}
-                  <Route path="/" element={<Home />} />
-                  <Route path="/shop" element={<Shop />} />
-                  <Route path="/product/:id" element={<ProductDetail />} />
-
-                  {/* Legacy admin login URL */}
-                  <Route
-                    path="/login"
-                    element={<Navigate to="/admin/login" replace />}
-                  />
-
-                  {/* Customer authentication */}
-                  <Route
-                    path="/account/login"
-                    element={<CustomerLogin />}
-                  />
-
-                  <Route
-                    path="/account/register"
-                    element={<CustomerRegister />}
-                  />
-
-                  {/* Customer account */}
-                  <Route
-                    path="/account"
-                    element={
-                      <CustomerRoute>
-                        <CustomerAccount />
-                      </CustomerRoute>
-                    }
-                  />
-
-                  {/* Legacy registration URL */}
-                  <Route
-                    path="/register"
-                    element={
-                      <Navigate to="/account/register" replace />
-                    }
-                  />
-
-                  {/* Checkout */}
-                  <Route path="/checkout" element={<Checkout />} />
-
-                  <Route
-                    path="/order-success"
-                    element={<OrderSuccess />}
-                  />
-
-                  {/* Unknown storefront route */}
-                  <Route
-                    path="*"
-                    element={<Navigate to="/" replace />}
-                  />
-                </Routes>
-              </main>
-
-              <Footer />
-              <CartDrawer />
-            </>
-          }
-        />
+        <Route path="*" element={<StorefrontLayout />} />
       </Routes>
     </div>
   )

@@ -1,6 +1,13 @@
+
 import { createContext, useContext, useReducer, useEffect } from 'react'
 
 const CartContext = createContext()
+
+const getCartKey = (item) =>
+  item.cartKey ||
+  (item.variantId
+    ? `${item.id}-${item.variantId}`
+    : String(item.id))
 
 const initialState = {
   items: JSON.parse(localStorage.getItem('velvet-cart') || '[]'),
@@ -10,42 +17,71 @@ const initialState = {
 function cartReducer(state, action) {
   switch (action.type) {
     case 'ADD_ITEM': {
-      const existing = state.items.find(i => i.id === action.payload.id)
-      let items
-      if (existing) {
-        items = state.items.map(i =>
-          i.id === action.payload.id
-            ? { ...i, quantity: i.quantity + 1 }
-            : i
-        )
-      } else {
-        items = [...state.items, { ...action.payload, quantity: 1 }]
-      }
+      const product = action.payload
+      const cartKey = getCartKey(product)
+      const quantity = Math.max(1, Number(product.quantity) || 1)
+
+      const existing = state.items.find(
+        (item) => getCartKey(item) === cartKey,
+      )
+
+      const items = existing
+        ? state.items.map((item) =>
+            getCartKey(item) === cartKey
+              ? { ...item, quantity: item.quantity + quantity }
+              : item,
+          )
+        : [
+            ...state.items,
+            {
+              ...product,
+              cartKey,
+              quantity,
+            },
+          ]
+
       return { ...state, items }
     }
-    case 'REMOVE_ITEM':
+
+    case 'REMOVE_ITEM': {
       return {
         ...state,
-        items: state.items.filter(i => i.id !== action.payload),
+        items: state.items.filter(
+          (item) => getCartKey(item) !== action.payload,
+        ),
       }
+    }
+
     case 'UPDATE_QTY': {
       const items = state.items
-        .map(i =>
-          i.id === action.payload.id
-            ? { ...i, quantity: Math.max(0, action.payload.quantity) }
-            : i
+        .map((item) =>
+          getCartKey(item) === action.payload.cartKey
+            ? {
+                ...item,
+                quantity: Math.max(
+                  0,
+                  Number(action.payload.quantity) || 0,
+                ),
+              }
+            : item,
         )
-        .filter(i => i.quantity > 0)
+        .filter((item) => item.quantity > 0)
+
       return { ...state, items }
     }
+
     case 'CLEAR':
       return { ...state, items: [] }
+
     case 'TOGGLE_CART':
       return { ...state, isOpen: !state.isOpen }
+
     case 'OPEN_CART':
       return { ...state, isOpen: true }
+
     case 'CLOSE_CART':
       return { ...state, isOpen: false }
+
     default:
       return state
   }
@@ -58,10 +94,14 @@ export function CartProvider({ children }) {
     localStorage.setItem('velvet-cart', JSON.stringify(state.items))
   }, [state.items])
 
-  const totalItems = state.items.reduce((sum, i) => sum + i.quantity, 0)
+  const totalItems = state.items.reduce(
+    (sum, item) => sum + item.quantity,
+    0,
+  )
+
   const totalPrice = state.items.reduce(
-    (sum, i) => sum + i.price * i.quantity,
-    0
+    (sum, item) => sum + Number(item.price || 0) * item.quantity,
+    0,
   )
 
   return (
@@ -71,14 +111,36 @@ export function CartProvider({ children }) {
         dispatch,
         totalItems,
         totalPrice,
-        addItem: (product) => dispatch({ type: 'ADD_ITEM', payload: product }),
-        removeItem: (id) => dispatch({ type: 'REMOVE_ITEM', payload: id }),
-        updateQty: (id, quantity) =>
-          dispatch({ type: 'UPDATE_QTY', payload: { id, quantity } }),
-        clearCart: () => dispatch({ type: 'CLEAR' }),
-        toggleCart: () => dispatch({ type: 'TOGGLE_CART' }),
-        openCart: () => dispatch({ type: 'OPEN_CART' }),
-        closeCart: () => dispatch({ type: 'CLOSE_CART' }),
+
+        addItem: (product) =>
+          dispatch({
+            type: 'ADD_ITEM',
+            payload: product,
+          }),
+
+        removeItem: (cartKey) =>
+          dispatch({
+            type: 'REMOVE_ITEM',
+            payload: cartKey,
+          }),
+
+        updateQty: (cartKey, quantity) =>
+          dispatch({
+            type: 'UPDATE_QTY',
+            payload: { cartKey, quantity },
+          }),
+
+        clearCart: () =>
+          dispatch({ type: 'CLEAR' }),
+
+        toggleCart: () =>
+          dispatch({ type: 'TOGGLE_CART' }),
+
+        openCart: () =>
+          dispatch({ type: 'OPEN_CART' }),
+
+        closeCart: () =>
+          dispatch({ type: 'CLOSE_CART' }),
       }}
     >
       {children}
@@ -88,6 +150,10 @@ export function CartProvider({ children }) {
 
 export function useCart() {
   const ctx = useContext(CartContext)
-  if (!ctx) throw new Error('useCart must be used within CartProvider')
+
+  if (!ctx) {
+    throw new Error('useCart must be used within CartProvider')
+  }
+
   return ctx
 }

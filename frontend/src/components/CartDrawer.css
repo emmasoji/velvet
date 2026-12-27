@@ -165,3 +165,19 @@
 .clear-btn:hover {
   color: var(--orange);
 }
+
+.cart-item-img img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.cart-item-variant {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 5px 0 9px;
+  color: var(--text-muted, #777);
+  font-size: 0.8rem;
+}
