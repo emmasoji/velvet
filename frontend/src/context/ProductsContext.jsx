@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useContext,
@@ -9,30 +8,30 @@ import {
 
 import { supabase } from '../lib/supabase'
 import { testimonials } from '../data/products'
-
 import {
   removeUnreferencedProductImages,
 } from '../lib/storageImages'
 
 const ProductsContext = createContext(null)
 
-const PRODUCT_SELECT = '*, categories(id, name, slug), product_variants(*)'
+const PRODUCT_SELECT =
+  '*, categories(id, name, slug), product_variants(*)'
+
+function mapVariant(variant) {
+  return {
+    id: variant.id,
+    sku: variant.sku || '',
+    optionValues: variant.option_values || {},
+    price:
+      variant.price == null ? null : Number(variant.price),
+    stock: Number(variant.stock || 0),
+    imageUrl: variant.image_url || '',
+    isActive: variant.is_active,
+  }
+}
 
 function mapProduct(row) {
-  const variants = (row.product_variants || [])
-    .filter((variant) => variant.is_active)
-    .map((variant) => ({
-      id: variant.id,
-      sku: variant.sku || '',
-      optionValues: variant.option_values || {},
-      price:
-        variant.price == null
-          ? null
-          : Number(variant.price),
-      stock: Number(variant.stock || 0),
-      imageUrl: variant.image_url || '',
-      isActive: variant.is_active,
-    }))
+  const allVariants = (row.product_variants || []).map(mapVariant)
 
   return {
     id: row.id,
@@ -50,14 +49,16 @@ function mapProduct(row) {
     rating: Number(row.rating || 0),
     reviews: row.reviews_count || 0,
     description: row.description || '',
+    details: Array.isArray(row.details) ? row.details : [],
     image: row.images?.[0] || '',
     images: row.images || [],
     tags: row.tags || [],
     isActive: row.is_active,
     isFeatured: row.is_featured,
     perks: row.perks || [],
-    variants,
-    hasVariants: variants.length > 0,
+    allVariants,
+    variants: allVariants.filter((variant) => variant.isActive),
+    hasVariants: allVariants.some((variant) => variant.isActive),
   }
 }
 
@@ -88,13 +89,8 @@ export function ProductsProvider({ children }) {
           .order('sort_order', { ascending: true }),
       ])
 
-      if (productResult.error) {
-        throw productResult.error
-      }
-
-      if (categoryResult.error) {
-        throw categoryResult.error
-      }
+      if (productResult.error) throw productResult.error
+      if (categoryResult.error) throw categoryResult.error
 
       setProducts((productResult.data || []).map(mapProduct))
       setCategories(categoryResult.data || [])
@@ -113,9 +109,7 @@ export function ProductsProvider({ children }) {
       .select(PRODUCT_SELECT)
       .single()
 
-    if (error) {
-      throw error
-    }
+    if (error) throw error
 
     setProducts((current) => [mapProduct(data), ...current])
 
@@ -130,9 +124,7 @@ export function ProductsProvider({ children }) {
         .eq('id', id)
         .single()
 
-    if (readError) {
-      throw readError
-    }
+    if (readError) throw readError
 
     const { data, error } = await supabase
       .from('products')
@@ -141,9 +133,7 @@ export function ProductsProvider({ children }) {
       .select(PRODUCT_SELECT)
       .single()
 
-    if (error) {
-      throw error
-    }
+    if (error) throw error
 
     setProducts((current) =>
       current.map((product) =>
@@ -168,10 +158,7 @@ export function ProductsProvider({ children }) {
     try {
       await removeUnreferencedProductImages(replacedImages)
     } catch (cleanupError) {
-      console.error(
-        'Old product image cleanup failed:',
-        cleanupError,
-      )
+      console.error('Old product image cleanup failed:', cleanupError)
 
       storageCleanupWarning =
         cleanupError.message ||
@@ -191,18 +178,14 @@ export function ProductsProvider({ children }) {
       .eq('id', id)
       .single()
 
-    if (readError) {
-      throw readError
-    }
+    if (readError) throw readError
 
     const { error } = await supabase
       .from('products')
       .delete()
       .eq('id', id)
 
-    if (error) {
-      throw error
-    }
+    if (error) throw error
 
     setProducts((current) =>
       current.filter((item) => item.id !== id),
