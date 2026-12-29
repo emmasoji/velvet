@@ -16,13 +16,6 @@ export default function ProductCard({ product, variant = 'default' }) {
   const { addItem, openCart } = useCart()
   const isHomeFeatured = variant === 'home-featured'
 
-  const handleAdd = (e) => {
-    e.preventDefault()
-    e.stopPropagation()
-    addItem(product)
-    openCart()
-  }
-
   const handleWishlist = (e) => {
     e.preventDefault()
     e.stopPropagation()
@@ -45,7 +38,19 @@ export default function ProductCard({ product, variant = 'default' }) {
     e.stopPropagation()
 
     if (availableVariants.length === 1) {
-      addItem({ ...product, selectedVariant: availableVariants[0] })
+      const selectedVariant = availableVariants[0]
+
+      addItem({
+        ...product,
+        price: Number(selectedVariant.price),
+        stock: Number(selectedVariant.stock),
+        image: selectedVariant.imageUrl || product.image,
+        variantId: selectedVariant.id,
+        variantOptions: selectedVariant.optionValues || {},
+        cartKey: `${product.id}-${selectedVariant.id}`,
+        quantity: 1,
+      })
+
       openCart()
       return
     }

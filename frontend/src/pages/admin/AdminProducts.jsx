@@ -9,9 +9,6 @@ import './Admin.css'
 const createEmptyForm = () => ({
   name: '',
   categoryId: '',
-  price: '',
-  originalPrice: '',
-  stock: '10',
   badge: '',
   description: '',
   details: [''],
@@ -22,7 +19,7 @@ const createEmptyForm = () => ({
     'Discreet free shipping over $60',
     '30-day satisfaction guarantee',
   ],
-  variants: [],
+  variants: [createEmptyVariant()],
 })
 
 function makeSlug(value) {
@@ -37,8 +34,6 @@ function createEmptyVariant() {
   return {
     id: null,
     optionValues: {},
-    price: '',
-    stock: '0',
     imageUrl: '',
     imageFile: null,
     imagePreview: '',
@@ -247,15 +242,21 @@ export default function AdminProducts() {
       tags: Array.isArray(product.tags) ? [...product.tags] : [],
       isFeatured: Boolean(product.isFeatured),
       perks: Array.isArray(product.perks) ? [...product.perks] : [],
-      variants: existingVariants.map((variant) => ({
-  id: variant.id,
-  optionValues: { ...(variant.optionValues || {}) },
-  price: variant.price == null ? '' : String(variant.price),
-  stock: String(variant.stock ?? 0),
-  imageUrl: variant.imageUrl || '',
-  imageFile: null,
-  imagePreview: variant.imageUrl || '',
-})),
+      variants: existingVariants.length
+        ? existingVariants.map((variant) => ({
+            id: variant.id,
+            optionValues: { ...(variant.optionValues || {}) },
+            price: variant.price == null ? '' : String(variant.price),
+            originalPrice:
+              variant.originalPrice == null
+                ? ''
+                : String(variant.originalPrice),
+            stock: String(variant.stock ?? 0),
+            imageUrl: variant.imageUrl || '',
+            imageFile: null,
+            imagePreview: variant.imageUrl || '',
+          }))
+        : [createEmptyVariant()],
     })
 
     setOriginalVariantIds(
@@ -446,21 +447,28 @@ const uploadVariantImage = async (variant) => {
       )
 
       const stock = Number(variant.stock)
-      const price =
-        variant.price === '' ? null : Number(variant.price)
+      const price = Number(variant.price)
+      const originalPrice =
+        variant.originalPrice === '' ? null : Number(variant.originalPrice)
 
-      if (!Number.isInteger(stock) || stock < 0) {
+      if (!Number.isFinite(price) || price < 0) {
         throw new Error(
-          `Variant ${index + 1} must have a valid whole-number stock quantity.`,
+          `Variant ${index + 1} must have a valid selling price.`,
         )
       }
 
       if (
-        price !== null &&
-        (!Number.isFinite(price) || price < 0)
+        originalPrice !== null &&
+        (!Number.isFinite(originalPrice) || originalPrice < 0)
       ) {
         throw new Error(
-          `Variant ${index + 1} has an invalid price.`,
+          `Variant ${index + 1} has an invalid original price.`,
+        )
+      }
+
+      if (!Number.isInteger(stock) || stock < 0) {
+        throw new Error(
+          `Variant ${index + 1} must have a valid whole-number stock quantity.`,
         )
       }
 
@@ -472,6 +480,7 @@ const uploadVariantImage = async (variant) => {
         sku: null,
         option_values: optionValues,
         price,
+        original_price: originalPrice,
         stock,
         image_url: imageUrl || null,
         is_active: true,
@@ -528,35 +537,40 @@ const uploadVariantImage = async (variant) => {
 }
 
   const save = async () => {
-    if (!form.name.trim() || form.price === '') {
-      setFormError('Product name and price are required.')
+    if (!form.name.trim()) {
+      setFormError('Product name is required.')
       return
     }
 
-    const price = Number(form.price)
-    const stock = Number(form.stock)
-
-    const originalPrice =
-      form.originalPrice === ''
-        ? null
-        : Number(form.originalPrice)
-
-    if (!Number.isFinite(price) || price < 0) {
-      setFormError('Enter a valid product price.')
+    if (!form.variants.length) {
+      setFormError('Every product must have at least one variant.')
       return
     }
 
-    if (!Number.isInteger(stock) || stock < 0) {
-      setFormError('Stock must be a whole number of zero or more.')
-      return
-    }
+    for (let index = 0; index < form.variants.length; index++) {
+      const variant = form.variants[index]
+      const price = Number(variant.price)
+      const originalPrice =
+        variant.originalPrice === '' ? null : Number(variant.originalPrice)
+      const stock = Number(variant.stock)
 
-    if (
-      originalPrice !== null &&
-      (!Number.isFinite(originalPrice) || originalPrice < 0)
-    ) {
-      setFormError('Enter a valid original price.')
-      return
+      if (variant.price === '' || !Number.isFinite(price) || price < 0) {
+        setFormError(`Variant ${index + 1} needs a valid selling price.`)
+        return
+      }
+
+      if (
+        originalPrice !== null &&
+        (!Number.isFinite(originalPrice) || originalPrice < 0)
+      ) {
+        setFormError(`Variant ${index + 1} has an invalid original price.`)
+        return
+      }
+
+      if (!Number.isInteger(stock) || stock < 0) {
+        setFormError(`Variant ${index + 1} needs a valid stock quantity.`)
+        return
+      }
     }
 
     if (!form.categoryId) {
@@ -586,9 +600,6 @@ const uploadVariantImage = async (variant) => {
     name: form.name.trim(),
     slug,
     category_id: form.categoryId,
-    price,
-    original_price: originalPrice,
-    stock,
     badge: form.badge || null,
     description: form.description.trim(),
     details: form.details
@@ -760,40 +771,6 @@ const uploadVariantImage = async (variant) => {
               </select>
             </label>
 
-            <label>
-              Selling price
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.price}
-                onChange={(e) => change('price', e.target.value)}
-              />
-            </label>
-
-            <label>
-              Original price (optional)
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.originalPrice}
-                onChange={(e) =>
-                  change('originalPrice', e.target.value)
-                }
-              />
-            </label>
-
-            <label>
-              Stock quantity
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={form.stock}
-                onChange={(e) => change('stock', e.target.value)}
-              />
-            </label>
 
             <label>
               Badge
@@ -1037,11 +1014,12 @@ const uploadVariantImage = async (variant) => {
 
                     <div className="admin-form-grid">
                       <label>
-                        Variant price (optional)
+                        Selling price
                         <input
                           type="number"
                           min="0"
                           step="0.01"
+                          required
                           value={variant.price}
                           onChange={(e) =>
                             updateVariant(
@@ -1050,7 +1028,23 @@ const uploadVariantImage = async (variant) => {
                               e.target.value,
                             )
                           }
-                          placeholder={`Use product price: ${form.price || '0'}`}
+                        />
+                      </label>
+
+                      <label>
+                        Original price (optional)
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={variant.originalPrice}
+                          onChange={(e) =>
+                            updateVariant(
+                              variantIndex,
+                              'originalPrice',
+                              e.target.value,
+                            )
+                          }
                         />
                       </label>
 
@@ -1366,8 +1360,28 @@ const uploadVariantImage = async (variant) => {
 
                   <td>{product.name}</td>
                   <td>{product.category}</td>
-                  <td>${product.price.toFixed(2)}</td>
-                  <td>{product.stock}</td>
+                  <td>
+                    {(() => {
+                      const activeVariants = (product.variants || []).filter(
+                        (variant) => variant.isActive,
+                      )
+                      const prices = activeVariants
+                        .map((variant) => Number(variant.price))
+                        .filter(Number.isFinite)
+
+                      return prices.length
+                        ? `$${Math.min(...prices).toFixed(2)}`
+                        : '—'
+                    })()}
+                  </td>
+                  <td>
+                    {(product.variants || [])
+                      .filter((variant) => variant.isActive)
+                      .reduce(
+                        (total, variant) => total + Number(variant.stock || 0),
+                        0,
+                      )}
+                  </td>
                   <td>{product.variants?.length || 0}</td>
                   <td>{product.badge || '—'}</td>
 
