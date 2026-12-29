@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   ChevronLeft,
@@ -8,11 +8,41 @@ import {
   Plus,
   ShoppingBag,
   Check,
+  Star,
+  Share2,
+  MoreVertical,
 } from 'lucide-react'
 
 import { useProducts } from '../context/ProductsContext'
 import { useCart } from '../context/CartContext'
+
 import ProductCard from '../components/ProductCard'
+import './ProductDetail.css'
+
+// Temporary review data until the client dashboard is connected.
+const dummyProductReviews = [
+  {
+    name: 'Amara',
+    rating: 5,
+    date: 'Recently',
+    title: 'Exactly what I expected',
+    text: 'The product looks great and the quality is impressive. Very happy with my purchase.',
+  },
+  {
+    name: 'Tomi',
+    rating: 5,
+    date: 'Recently',
+    title: 'Really good quality',
+    text: 'Everything was as described. The overall experience was great.',
+  },
+  {
+    name: 'Chioma',
+    rating: 4,
+    date: 'Recently',
+    title: 'Good purchase',
+    text: 'Good quality and a lovely product. I would recommend it.',
+  },
+]
 
 import './ProductDetail.css'
 
@@ -41,6 +71,51 @@ export default function ProductDetail() {
   const [quantity, setQuantity] = useState(1)
   const [activeImage, setActiveImage] = useState(0)
   const [activeTab, setActiveTab] = useState('overview')
+  const [tabsVisible, setTabsVisible] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const helpMenuRef = useRef(null)
+
+
+  useEffect(() => {
+    if (!helpOpen) return
+
+    const handleOutsideClick = (event) => {
+      if (
+        helpMenuRef.current &&
+        !helpMenuRef.current.contains(event.target)
+      ) {
+        setHelpOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsideClick)
+
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick)
+    }
+  }, [helpOpen])
+
+  const handleShareProduct = async () => {
+    const url = window.location.href
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: product?.name || 'Ovelle product',
+          url,
+        })
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+        alert('Product link copied.')
+      } else {
+        window.prompt('Copy this product link:', url)
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        console.error('Unable to share product:', error)
+      }
+    }
+  }
 
   useEffect(() => {
     if (!product) return
@@ -50,6 +125,42 @@ export default function ProductDetail() {
     setSelectedOptions(firstVariant?.optionValues || {})
     setQuantity(1)
     setActiveImage(0)
+  }, [product?.id])
+
+  // Show tabs only after the product image has been scrolled past.
+  useEffect(() => {
+    const gallery = document.querySelector('.pd-gallery')
+    const recommendation = document.getElementById('pd-recommended')
+
+    if (!gallery) return
+
+    const updateScrollState = () => {
+      const galleryBottom = gallery.getBoundingClientRect().bottom
+
+      setTabsVisible(galleryBottom <= 0)
+
+      if (recommendation) {
+        const recommendationTop =
+          recommendation.getBoundingClientRect().top
+
+        setActiveTab(
+          recommendationTop <= window.innerHeight * 0.35
+            ? 'recommended'
+            : 'overview'
+        )
+      } else {
+        setActiveTab('overview')
+      }
+    }
+
+    updateScrollState()
+    window.addEventListener('scroll', updateScrollState, { passive: true })
+    window.addEventListener('resize', updateScrollState)
+
+    return () => {
+      window.removeEventListener('scroll', updateScrollState)
+      window.removeEventListener('resize', updateScrollState)
+    }
   }, [product?.id])
 
   const selectedVariant = useMemo(() => {
@@ -77,27 +188,12 @@ export default function ProductDetail() {
   const galleryImages = useMemo(() => {
     if (!product) return []
 
-    const images = product.images?.length
+    return product.images?.length
       ? product.images
       : product.image
         ? [product.image]
         : []
-
-    const variantImage = selectedVariant?.imageUrl
-
-    if (variantImage) {
-      return [
-        variantImage,
-        ...images.filter((image) => image !== variantImage),
-      ]
-    }
-
-    return images
-  }, [product, selectedVariant])
-
-  useEffect(() => {
-    setActiveImage(0)
-  }, [selectedVariant?.id])
+  }, [product])
 
   const relatedProducts = products
     .filter(
@@ -214,13 +310,44 @@ export default function ProductDetail() {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <Link
-          to="/shop"
-          className="pd-image-back"
-          aria-label="Back to shop"
-        >
-          <ChevronLeft size={25} strokeWidth={2.2} />
-        </Link>
+        <div className="pd-gallery-actions">
+          <Link
+            to="/shop"
+            className="pd-image-back"
+            aria-label="Back to shop"
+          >
+            <ChevronLeft size={25} strokeWidth={2.2} />
+          </Link>
+
+          <div className="pd-gallery-right-actions">
+            <button
+            type="button"
+            className={`pd-gallery-action ${tabsVisible ? 'pd-gallery-action-hidden' : ''}`}
+            onClick={handleShareProduct}
+            aria-label="Share product"
+          >
+            <Share2 size={19} />
+          </button>
+
+          <div className={`pd-gallery-menu-wrap ${tabsVisible ? "pd-gallery-action-hidden" : ""}`} ref={helpMenuRef}>
+            <button
+              type="button"
+              className="pd-gallery-action pd-gallery-more"
+              onClick={() => setHelpOpen((open) => !open)}
+              aria-label="More product options"
+              aria-expanded={helpOpen}
+            >
+              <MoreVertical size={21} />
+            </button>
+
+            {helpOpen && (
+              <div className="pd-gallery-dropdown">
+                <span>Help</span>
+              </div>
+            )}
+          </div>
+          </div>
+        </div>
 
         {galleryImages.length > 0 ? (
           <img
@@ -271,66 +398,91 @@ export default function ProductDetail() {
         )}
       </section>
 
+      {/* Content navigation */}
+      <nav className={`pd-tabs ${tabsVisible ? "pd-tabs-visible" : ""}`} aria-label="Product sections">
+        <button
+          className={activeTab === 'overview' ? 'active' : ''}
+          onClick={() => scrollToTab('overview')}
+        >
+          Overview
+        </button>
+
+        <button
+          className={activeTab === 'recommended' ? 'active' : ''}
+          onClick={() => scrollToTab('recommended')}
+        >
+          Recommendation
+        </button>
+      </nav>
+
       {/* Product information */}
       <div className="pd-content">
         <section className="pd-information" id="pd-overview">
-          <p className="pd-category">{product.category}</p>
-
           <h1>{product.name}</h1>
 
-          <div className="pd-price">
-            {currentPrice.toLocaleString(undefined, {
-              style: 'currency',
-              currency: 'USD',
-            })}
-          </div>
+          <div className="pd-price-row">
+            <div className="pd-price">
+              {currentPrice.toLocaleString(undefined, {
+                style: 'currency',
+                currency: 'USD',
+              })}
+            </div>
 
-          <p className="pd-description">
-            {product.description}
-          </p>
+            <a
+              href="#pd-reviews"
+              className="pd-price-rating"
+              aria-label="View customer reviews"
+            >
+              <Star size={15} fill="currentColor" />
+              <strong>4.8</strong>
+              <span>(126 reviews)</span>
+            </a>
+          </div>
 
           {/* Product variants */}
           {hasVariants && (
             <div className="pd-variants">
-              {optionNames.map((optionName) => (
-                <div
-                  className="pd-option-group"
-                  key={optionName}
-                >
-                  <div className="pd-option-heading">
-                    <span>{optionName}</span>
-                    <strong>
-                      {selectedOptions[optionName] || 'Choose an option'}
-                    </strong>
-                  </div>
+              <div className="pd-variant-grid">
+                {variants.map((variant, index) => {
+                  const selected = selectedVariant === variant
+                  const optionImage = variant.imageUrl || product.image
 
-                  <div className="pd-option-values">
-                    {availableValues(optionName).map((value) => {
-                      const selected =
-                        String(selectedOptions[optionName]) ===
-                        String(value)
-
-                      return (
-                        <button
-                          key={value}
-                          type="button"
-                          className={
-                            selected
-                              ? 'pd-option-value selected'
-                              : 'pd-option-value'
-                          }
-                          onClick={() =>
-                            changeOption(optionName, value)
-                          }
-                        >
-                          {value}
-                          {selected && <Check size={15} />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              ))}
+                  return (
+                    <button
+                      key={variant.id || index}
+                      type="button"
+                      className={
+                        selected
+                          ? 'pd-option-value selected'
+                          : 'pd-option-value'
+                      }
+                      aria-label={`Select variant ${index + 1}`}
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setSelectedOptions({
+                          ...(variant.optionValues || {}),
+                        })
+                        setQuantity(1)
+                      }}
+                    >
+                      <span className="pd-option-image">
+                        {optionImage ? (
+                          <img
+                            src={optionImage}
+                            alt={`${product.name} variant ${index + 1}`}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span className="pd-option-image-placeholder">
+                            No image
+                          </span>
+                        )}
+                      </span>
+                      {selected && <Check size={16} />}
+                    </button>
+                  )
+                })}
+              </div>
 
               {!variantSelectionValid && (
                 <p className="pd-variant-warning">
@@ -339,20 +491,6 @@ export default function ProductDetail() {
               )}
             </div>
           )}
-
-          {/* Stock */}
-          <div className="pd-stock">
-            <span
-              className={
-                currentStock > 0
-                  ? 'pd-stock-indicator available'
-                  : 'pd-stock-indicator unavailable'
-              }
-            />
-            {currentStock > 0
-              ? `${currentStock} available`
-              : 'Currently unavailable'}
-          </div>
 
           {/* Quantity */}
           <div className="pd-quantity-section">
@@ -387,6 +525,104 @@ export default function ProductDetail() {
             </div>
           </div>
 
+          {/* Product description */}
+          <section className="pd-description" id="pd-description">
+            <h2>Description</h2>
+
+            {product.description && (
+              <p className="pd-description-text">
+                {product.description}
+              </p>
+            )}
+
+            {(product.details?.length > 0 ||
+              product.perks?.length > 0) && (
+              <ul className="pd-description-list">
+                {product.details?.map((detail, index) => (
+                  <li key={`detail-${index}`}>{detail}</li>
+                ))}
+
+                {product.perks?.map((perk, index) => (
+                  <li key={`perk-${index}`}>{perk}</li>
+                ))}
+              </ul>
+            )}
+
+            {!product.description &&
+              !product.details?.length &&
+              !product.perks?.length && (
+                <p className="pd-description-text">
+                  No description available.
+                </p>
+              )}
+          </section>
+
+          {/* Temporary customer reviews */}
+          <section className="pd-reviews" id="pd-reviews">
+            <div className="pd-reviews-heading">
+              <h2>REVIEWS</h2>
+            </div>
+
+            <div className="pd-rating-overview">
+              <div className="pd-rating-line">
+                <strong>4.8</strong>
+                <div className="pd-rating-stars">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star key={star} size={25} fill="currentColor" />
+                  ))}
+                </div>
+              </div>
+              <span className="pd-rating-count">(28 reviews)</span>
+            </div>
+
+            <div className="pd-review-carousel">
+              {dummyProductReviews.map((review, index) => (
+                <article className="pd-review-card" key={index}>
+                  <div className="pd-review-card-top">
+                    <div className="pd-review-card-stars">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          size={20}
+                          fill={star <= review.rating ? 'currentColor' : 'none'}
+                        />
+                      ))}
+                    </div>
+                    <span>{review.date}</span>
+                  </div>
+
+                  <h3>{review.title}</h3>
+
+                  <p className="pd-review-fit">
+                    Fit: True to size
+                  </p>
+
+                  <p className="pd-review-comment">
+                    {review.text}
+                  </p>
+
+                  <p className="pd-review-author">
+                    - {review.name}
+                  </p>
+
+                  <div className="pd-review-helpful">
+                    Helpful (0)
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="pd-review-pagination" aria-hidden="true">
+              <span className="active" />
+              <span />
+              <span />
+            </div>
+
+            <div className="pd-see-all-reviews">
+              See all 28 reviews
+            </div>
+          </section>
+
           {/* Desktop purchase button */}
           <button
             type="button"
@@ -398,57 +634,6 @@ export default function ProductDetail() {
             {currentStock > 0 ? 'Add to Cart' : 'Out of Stock'}
           </button>
 
-          {product.tags?.length > 0 && (
-            <div className="pd-tags">
-              {product.tags.map((tag, index) => (
-                <span key={`${tag}-${index}`}>{tag}</span>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Content navigation */}
-        <nav className="pd-tabs" aria-label="Product sections">
-          <button
-            className={activeTab === 'overview' ? 'active' : ''}
-            onClick={() => scrollToTab('overview')}
-          >
-            Overview
-          </button>
-
-          <button
-            className={activeTab === 'details' ? 'active' : ''}
-            onClick={() => scrollToTab('details')}
-          >
-            Product Details
-          </button>
-
-          <button
-            className={activeTab === 'recommended' ? 'active' : ''}
-            onClick={() => scrollToTab('recommended')}
-          >
-            Recommended
-          </button>
-        </nav>
-
-        {/* Details */}
-        <section className="pd-section" id="pd-details">
-          <h2>Product Details</h2>
-
-          <div className="pd-details-description">
-            {product.description || 'No additional product details available.'}
-          </div>
-
-          {product.perks?.length > 0 && (
-            <div className="pd-detail-points">
-              {product.perks.map((perk, index) => (
-                <div key={`${perk}-${index}`}>
-                  <Check size={17} />
-                  <span>{perk}</span>
-                </div>
-              ))}
-            </div>
-          )}
         </section>
 
         {/* Related products */}
@@ -458,15 +643,6 @@ export default function ProductDetail() {
             className="pd-section pd-recommended"
             id="pd-recommended"
           >
-            <div className="pd-section-heading">
-              <div>
-                <p>DISCOVER MORE</p>
-                <h2>You may also like</h2>
-              </div>
-
-              <Link to="/shop">View all</Link>
-            </div>
-
             <div className="pd-recommendation-grid">
               {[...relatedProducts, ...featuredProducts].map(
                 (item) => (

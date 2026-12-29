@@ -160,3 +160,51 @@
   .nav-user-name { display: inline; }
 }
 
+
+
+/* Account link: desktop navbar and mobile sidebar */
+.mobile-account-link {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .desktop-account-link {
+    display: none;
+  }
+
+  .mobile-account-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .mobile-account-link:hover {
+    color: var(--navy);
+  }
+}
+
+@media (min-width: 901px) {
+  .desktop-account-link {
+    display: flex;
+  }
+}
+
+
+@media (max-width: 900px) {
+  .nav-links .nav-track-btn {
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    text-align: left;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: normal;
+    color: var(--text-muted);
+  }
+}

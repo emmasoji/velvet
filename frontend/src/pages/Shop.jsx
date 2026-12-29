@@ -30,43 +30,14 @@ export default function Shop() {
   return (
     <div className="shop-page">
       <div className="container">
-        <div className="shop-header">
-          <h1 className="section-title">
-            {selectedSlug
-              ? selectedCategory?.name || 'Category not found'
-              : 'All Products'}
-          </h1>
+        {selectedSlug && (
+          <div className="shop-header">
+            <h1 className="section-title">
+              {selectedCategory?.name || 'Category not found'}
+            </h1>
+          </div>
+        )}
 
-          <p>
-            {loading
-              ? 'Loading products...'
-              : `${filteredProducts.length} products`}
-          </p>
-        </div>
-
-        <div className="shop-filters">
-          <Link
-            to="/shop"
-            className={!selectedSlug ? 'active' : ''}
-          >
-            All
-          </Link>
-
-          {categories.map((category) => (
-            <Link
-              key={category.id}
-              to={`/shop?cat=${encodeURIComponent(category.slug)}`}
-              className={
-                selectedSlug === category.slug ||
-                selectedSlug === category.id
-                  ? 'active'
-                  : ''
-              }
-            >
-              {category.name}
-            </Link>
-          ))}
-        </div>
 
         {error && (
           <p className="admin-note" role="alert">

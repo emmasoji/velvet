@@ -39,6 +39,8 @@ function createEmptyVariant() {
     price: '',
     stock: '0',
     imageUrl: '',
+    imageFile: null,
+    imagePreview: '',
     isActive: true,
   }
 }
@@ -58,13 +60,13 @@ export default function AdminProducts() {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(createEmptyForm)
   const [originalVariantIds, setOriginalVariantIds] = useState([])
-  const [imageFile, setImageFile] = useState(null)
-  const [imagePreview, setImagePreview] = useState('')
+  const [galleryItems, setGalleryItems] = useState([])
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [formError, setFormError] = useState('')
 
   const imageInputRef = useRef(null)
+  const variantImageInputRefs = useRef([])
   const [imageDragging, setImageDragging] = useState(false)
 
   const change = (field, value) => {
@@ -194,8 +196,7 @@ export default function AdminProducts() {
       categoryId: categories[0]?.id || '',
     })
     setOriginalVariantIds([])
-    setImageFile(null)
-    setImagePreview('')
+    setGalleryItems([])
     setFormError('')
     setMessage('')
   }
@@ -223,83 +224,192 @@ export default function AdminProducts() {
       isFeatured: Boolean(product.isFeatured),
       perks: Array.isArray(product.perks) ? [...product.perks] : [],
       variants: existingVariants.map((variant) => ({
-        id: variant.id,
-        sku: variant.sku || '',
-        optionValues: { ...(variant.optionValues || {}) },
-        price: variant.price == null ? '' : String(variant.price),
-        stock: String(variant.stock ?? 0),
-        imageUrl: variant.imageUrl || '',
-        isActive: Boolean(variant.isActive),
-      })),
+  id: variant.id,
+  sku: variant.sku || '',
+  optionValues: { ...(variant.optionValues || {}) },
+  price: variant.price == null ? '' : String(variant.price),
+  stock: String(variant.stock ?? 0),
+  imageUrl: variant.imageUrl || '',
+  imageFile: null,
+  imagePreview: variant.imageUrl || '',
+  isActive: Boolean(variant.isActive),
+})),
     })
 
     setOriginalVariantIds(
       existingVariants.map((variant) => variant.id),
     )
 
-    setImageFile(null)
-    setImagePreview(product.image || '')
+    setGalleryItems(
+      Array.isArray(product.images) && product.images.length
+        ? product.images.map((url) => ({
+            url,
+            file: null,
+            preview: url,
+          }))
+        : product.image
+          ? [{ url: product.image, file: null, preview: product.image }]
+          : [],
+    )
     setFormError('')
     setMessage('')
   }
 
-  const handleImage = (file) => {
-    if (!file) return
+  const handleImages = (files) => {
+    const selectedFiles = Array.from(files || [])
+    if (!selectedFiles.length) return
 
-    const allowedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-    ]
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
 
-    if (!allowedTypes.includes(file.type)) {
-      setFormError('Please select a JPG, PNG, or WebP image.')
-      return
+    for (const file of selectedFiles) {
+      if (!allowedTypes.includes(file.type)) {
+        setFormError('Please select JPG, PNG, or WebP images only.')
+        return
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        setFormError('Each image must be 5MB or smaller.')
+        return
+      }
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setFormError('Image must be 5MB or smaller.')
-      return
-    }
-
-    setImageFile(file)
-    setImagePreview(URL.createObjectURL(file))
+    setGalleryItems((current) => [
+      ...current,
+      ...selectedFiles.map((file) => ({
+        url: '',
+        file,
+        preview: URL.createObjectURL(file),
+      })),
+    ])
     setFormError('')
   }
 
-  const uploadProductImage = async () => {
-    if (!imageFile) {
-      return imagePreview || ''
+  const removeGalleryImage = (index) => {
+    setGalleryItems((current) =>
+      current.filter((_, i) => i !== index),
+    )
+  }
+
+  const moveGalleryImage = (index, direction) => {
+    setGalleryItems((current) => {
+      const next = [...current]
+      const target = index + direction
+      if (target < 0 || target >= next.length) return current
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
+  }
+
+const handleVariantImage = (index, file) => {
+  if (!file) return
+
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+  ]
+
+  if (!allowedTypes.includes(file.type)) {
+    setFormError('Variant images must be JPG, PNG, or WebP.')
+    return
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    setFormError('Variant images must be 5MB or smaller.')
+    return
+  }
+
+  const preview = URL.createObjectURL(file)
+
+  setForm((current) => ({
+    ...current,
+    variants: current.variants.map((variant, i) =>
+      i === index
+        ? {
+            ...variant,
+            imageFile: file,
+            imagePreview: preview,
+          }
+        : variant,
+    ),
+  }))
+
+  setFormError('')
+}
+
+const uploadVariantImage = async (variant) => {
+  if (!variant.imageFile) {
+    return variant.imageUrl?.trim() || ''
+  }
+
+  const extensions = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+  }
+
+  const extension = extensions[variant.imageFile.type]
+  const filePath = `variants/${Date.now()}-${crypto.randomUUID()}.${extension}`
+
+  const { error: uploadError } = await supabase.storage
+    .from('product-images')
+    .upload(filePath, variant.imageFile, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: variant.imageFile.type,
+    })
+
+  if (uploadError) throw uploadError
+
+  const { data } = supabase.storage
+    .from('product-images')
+    .getPublicUrl(filePath)
+
+  return data.publicUrl
+}
+  
+  const uploadProductImages = async (newlyUploadedUrls) => {
+    const imageUrls = []
+
+    for (const item of galleryItems) {
+      if (!item.file) {
+        if (item.url) imageUrls.push(item.url)
+        continue
+      }
+
+      const extensions = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+      }
+
+      const extension = extensions[item.file.type]
+      const filePath = `${Date.now()}-${crypto.randomUUID()}.${extension}`
+
+      const { error: uploadError } = await supabase.storage
+        .from('product-images')
+        .upload(filePath, item.file, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: item.file.type,
+        })
+
+      if (uploadError) throw uploadError
+
+      const { data } = supabase.storage
+        .from('product-images')
+        .getPublicUrl(filePath)
+
+      newlyUploadedUrls.push(data.publicUrl)
+      imageUrls.push(data.publicUrl)
     }
 
-    const extensions = {
-      'image/jpeg': 'jpg',
-      'image/png': 'png',
-      'image/webp': 'webp',
-    }
-
-    const extension = extensions[imageFile.type]
-    const filePath = `${Date.now()}-${crypto.randomUUID()}.${extension}`
-
-    const { error: uploadError } = await supabase.storage
-      .from('product-images')
-      .upload(filePath, imageFile, {
-        cacheControl: '3600',
-        upsert: false,
-        contentType: imageFile.type,
-      })
-
-    if (uploadError) throw uploadError
-
-    const { data } = supabase.storage
-      .from('product-images')
-      .getPublicUrl(filePath)
-
-    return data.publicUrl
+    return imageUrls
   }
 
   const saveVariants = async (productId) => {
-    const variantsToSave = form.variants.map((variant, index) => {
+  const variantsToSave = await Promise.all(
+    form.variants.map(async (variant, index) => {
       const optionValues = {}
 
       Object.entries(variant.optionValues || {}).forEach(
@@ -338,66 +448,66 @@ export default function AdminProducts() {
         )
       }
 
+      const imageUrl = await uploadVariantImage(variant)
+
       const payload = {
+        id: variant.id || crypto.randomUUID(),
         product_id: productId,
         sku: variant.sku.trim() || null,
         option_values: optionValues,
         price,
         stock,
-        image_url: variant.imageUrl.trim() || null,
+        image_url: imageUrl || null,
         is_active: Boolean(variant.isActive),
       }
 
-      if (variant.id) {
-        payload.id = variant.id
-      }
-
       return payload
-    })
+    }),
+  )
 
-    // Prevent two variants from having exactly the same options.
-    const combinationKeys = variantsToSave.map((variant) =>
-      JSON.stringify(
-        Object.entries(variant.option_values).sort(([a], [b]) =>
-          a.localeCompare(b),
-        ),
+  // Prevent duplicate option combinations.
+  const combinationKeys = variantsToSave.map((variant) =>
+    JSON.stringify(
+      Object.entries(variant.option_values).sort(([a], [b]) =>
+        a.localeCompare(b),
       ),
+    ),
+  )
+
+  if (new Set(combinationKeys).size !== combinationKeys.length) {
+    throw new Error(
+      'Two variants have the same option combination. Please make each combination unique.',
     )
-
-    if (new Set(combinationKeys).size !== combinationKeys.length) {
-      throw new Error(
-        'Two variants have the same option combination. Please make each combination unique.',
-      )
-    }
-
-    if (variantsToSave.length > 0) {
-      const { error: upsertError } = await supabase
-        .from('product_variants')
-        .upsert(variantsToSave, { onConflict: 'id' })
-
-      if (upsertError) throw upsertError
-    }
-
-    const currentIds = form.variants
-      .map((variant) => variant.id)
-      .filter(Boolean)
-
-    const removedIds = originalVariantIds.filter(
-      (id) => !currentIds.includes(id),
-    )
-
-    if (removedIds.length > 0) {
-      const { error: deleteError } = await supabase
-        .from('product_variants')
-        .delete()
-        .eq('product_id', productId)
-        .in('id', removedIds)
-
-      if (deleteError) throw deleteError
-    }
-
-    await refresh()
   }
+
+  if (variantsToSave.length > 0) {
+    const { error: upsertError } = await supabase
+      .from('product_variants')
+      .upsert(variantsToSave, { onConflict: 'id' })
+
+    if (upsertError) throw upsertError
+  }
+
+  const currentIds = form.variants
+    .map((variant) => variant.id)
+    .filter(Boolean)
+
+  const removedIds = originalVariantIds.filter(
+    (id) => !currentIds.includes(id),
+  )
+
+  if (removedIds.length > 0) {
+    const { error: deleteError } = await supabase
+      .from('product_variants')
+      .delete()
+      .eq('product_id', productId)
+      .in('id', removedIds)
+
+    if (deleteError) throw deleteError
+  }
+
+  await refresh()
+}
 
   const save = async () => {
     if (!form.name.trim() || form.price === '') {
@@ -447,89 +557,82 @@ export default function AdminProducts() {
     setFormError('')
     setMessage('')
 
-    let newlyUploadedImageUrl = ''
+    const newlyUploadedImageUrls = []
     let productSaved = false
     let savedProductId = editing === 'new' ? null : editing
 
     try {
-      const imageUrl = await uploadProductImage()
+  const imageUrls = await uploadProductImages(newlyUploadedImageUrls)
 
-      if (imageFile) {
-        newlyUploadedImageUrl = imageUrl
-      }
-
-      const payload = {
-        name: form.name.trim(),
-        slug,
-        category_id: form.categoryId,
-        price,
-        original_price: originalPrice,
-        stock,
-        badge: form.badge || null,
-        description: form.description.trim(),
-        details: form.details
-          .map((detail) => detail.trim())
-          .filter(Boolean),
-        images: imageUrl ? [imageUrl] : [],
-        tags: form.tags.map((tag) => tag.trim()).filter(Boolean),
-        is_featured: form.isFeatured,
-        is_active: true,
-        updated_at: new Date().toISOString(),
-        perks: form.perks.map((perk) => perk.trim()).filter(Boolean),
-      }
-
-      let savedProduct
-
-      if (editing === 'new') {
-        savedProduct = await addProduct(payload)
-      } else {
-        savedProduct = await updateProduct(editing, payload)
-      }
-
-      savedProductId = savedProduct.id
-      productSaved = true
-
-      await saveVariants(savedProductId)
-
-      setMessage(
-        savedProduct.storageCleanupWarning
-          ? `Product saved, but the previous image could not be removed: ${savedProduct.storageCleanupWarning}`
-          : 'Product saved successfully.',
-      )
-
-      setEditing(null)
-      setForm(createEmptyForm())
-      setOriginalVariantIds([])
-      setImageFile(null)
-      setImagePreview('')
-    } catch (err) {
-      console.error('Product save failed:', err)
-
-      if (productSaved && savedProductId) {
-        // Keep the form open if the product saved but its variants did not.
-        setEditing(savedProductId)
-        setFormError(
-          `The product itself was saved, but its variants could not be saved: ${err.message}`,
-        )
-      } else {
-        if (newlyUploadedImageUrl) {
-          try {
-            await removeStorageImages([newlyUploadedImageUrl])
-          } catch (cleanupError) {
-            console.error(
-              'Failed-upload image cleanup failed:',
-              cleanupError,
-            )
-          }
-        }
-
-        setFormError(err.message || 'Could not save product.')
-      }
-    } finally {
-      setSaving(false)
-    }
+  const payload = {
+    name: form.name.trim(),
+    slug,
+    category_id: form.categoryId,
+    price,
+    original_price: originalPrice,
+    stock,
+    badge: form.badge || null,
+    description: form.description.trim(),
+    details: form.details
+      .map((detail) => detail.trim())
+      .filter(Boolean),
+    images: imageUrls,
+    tags: form.tags.map((tag) => tag.trim()).filter(Boolean),
+    is_featured: form.isFeatured,
+    is_active: true,
+    updated_at: new Date().toISOString(),
+    perks: form.perks.map((perk) => perk.trim()).filter(Boolean),
   }
 
+  let savedProduct
+
+  if (editing === 'new') {
+    savedProduct = await addProduct(payload)
+  } else {
+    savedProduct = await updateProduct(editing, payload)
+  }
+
+  savedProductId = savedProduct.id
+  productSaved = true
+
+  await saveVariants(savedProductId)
+
+  setMessage(
+    savedProduct.storageCleanupWarning
+      ? `Product saved, but the previous image could not be removed: ${savedProduct.storageCleanupWarning}`
+      : 'Product saved successfully.',
+  )
+
+  setEditing(null)
+  setForm(createEmptyForm())
+  setOriginalVariantIds([])
+  setGalleryItems([])
+} catch (err) {
+  console.error('Product save failed:', err)
+
+  if (productSaved && savedProductId) {
+    setEditing(savedProductId)
+    setFormError(
+      `The product itself was saved, but its variants could not be saved: ${err.message}`,
+    )
+  } else {
+    if (newlyUploadedImageUrls.length) {
+      try {
+        await removeStorageImages(newlyUploadedImageUrls)
+      } catch (cleanupError) {
+        console.error(
+          'Failed-upload image cleanup failed:',
+          cleanupError,
+        )
+      }
+    }
+
+    setFormError(err.message || 'Could not save product.')
+  }
+} finally {
+  setSaving(false)
+}
+  }
   const remove = async (id) => {
     if (!window.confirm('Delete this product permanently?')) return
 
@@ -554,8 +657,7 @@ export default function AdminProducts() {
 
   const closeForm = () => {
     setEditing(null)
-    setImageFile(null)
-    setImagePreview('')
+    setGalleryItems([])
     setForm(createEmptyForm())
     setOriginalVariantIds([])
     setFormError('')
@@ -664,16 +766,39 @@ export default function AdminProducts() {
               </select>
             </label>
 
-            {/* Product image */}
-            <label className="full">
-              Add product image
-              <div
-                className={`product-image-upload ${
-                  imagePreview ? 'has-image' : ''
-                } ${imageDragging ? 'is-dragging' : ''}`}
-                onClick={() => {
-                  if (!saving) imageInputRef.current?.click()
+            {/* Main product image gallery */}
+            <div className="admin-gallery-field full">
+              <div className="admin-gallery-heading">
+                <div>
+                  <strong>Main product images</strong>
+                  <small>The first image is the product cover.</small>
+                </div>
+
+                <button
+                  type="button"
+                  className="admin-add-tag"
+                  onClick={() => imageInputRef.current?.click()}
+                  disabled={saving}
+                >
+                  + Add images
+                </button>
+              </div>
+
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                hidden
+                disabled={saving}
+                onChange={(e) => {
+                  handleImages(e.target.files)
+                  e.target.value = ''
                 }}
+              />
+
+              <div
+                className={`admin-gallery-dropzone ${imageDragging ? 'is-dragging' : ''}`}
                 onDragEnter={(e) => {
                   e.preventDefault()
                   e.stopPropagation()
@@ -694,60 +819,72 @@ export default function AdminProducts() {
                   e.preventDefault()
                   e.stopPropagation()
                   setImageDragging(false)
-                  if (saving) return
-                  const file = e.dataTransfer.files?.[0]
-                  if (file) handleImage(file)
-                }}
-                role="button"
-                tabIndex={0}
-                aria-label="Upload product image. Drag an image here or click to browse."
-                onKeyDown={(e) => {
-                  if (
-                    (e.key === 'Enter' || e.key === ' ') &&
-                    e.target === e.currentTarget
-                  ) {
-                    e.preventDefault()
-                    if (!saving) imageInputRef.current?.click()
-                  }
+                  if (!saving) handleImages(e.dataTransfer.files)
                 }}
               >
-                {imagePreview ? (
-                  <>
-                    <img src={imagePreview} alt="Product preview" />
-                    <div className="product-image-upload-hint">
-                      {imageDragging
-                        ? 'Drop image to replace'
-                        : 'Drop another image to replace'}
-                    </div>
-                  </>
-                ) : (
-                  <div className="product-upload-placeholder">
-                    <span>+</span>
-                    <strong>
-                      {imageDragging
-                        ? 'Drop image here'
-                        : 'Drag and drop product image'}
-                    </strong>
-                    <small>
-                      or click to browse · JPG, PNG or WebP · Max 5 MB
-                    </small>
+                {galleryItems.length ? (
+                  <div className="admin-gallery-grid">
+                    {galleryItems.map((item, index) => (
+                      <div
+                        className="admin-gallery-item"
+                        key={`${item.url || item.preview}-${index}`}
+                      >
+                        <img
+                          src={item.preview || item.url}
+                          alt={`Product image ${index + 1}`}
+                        />
+
+                        {index === 0 && (
+                          <span className="admin-gallery-cover">Cover</span>
+                        )}
+
+                        <div className="admin-gallery-item-actions">
+                          <button
+                            type="button"
+                            onClick={() => moveGalleryImage(index, -1)}
+                            disabled={saving || index === 0}
+                            aria-label="Move image left"
+                          >
+                            ←
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveGalleryImage(index, 1)}
+                            disabled={saving || index === galleryItems.length - 1}
+                            aria-label="Move image right"
+                          >
+                            →
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeGalleryImage(index)}
+                            disabled={saving}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="admin-gallery-empty"
+                    onClick={() => imageInputRef.current?.click()}
+                    disabled={saving}
+                  >
+                    <strong>+ Add product images</strong>
+                    <small>JPG, PNG or WebP · Maximum 5MB per image</small>
+                  </button>
                 )}
 
-                <input
-                  ref={imageInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  hidden
-                  disabled={saving}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    if (file) handleImage(file)
-                    e.target.value = ''
-                  }}
-                />
+                {imageDragging && (
+                  <div className="admin-gallery-drop-hint">
+                    Drop images to add them
+                  </div>
+                )}
               </div>
-            </label>
+            </div>
 
             {/* Product details */}
             <div className="admin-tags-field full">
@@ -906,20 +1043,84 @@ export default function AdminProducts() {
                         />
                       </label>
 
-                      <label>
-                        Variant image URL (optional)
-                        <input
-                          value={variant.imageUrl}
-                          onChange={(e) =>
-                            updateVariant(
-                              variantIndex,
-                              'imageUrl',
-                              e.target.value,
-                            )
-                          }
-                          placeholder="https://..."
-                        />
-                      </label>
+                      <div className="variant-image-field">
+  <span className="variant-image-label">
+    Variant image
+  </span>
+
+  <input
+    ref={(element) => {
+      variantImageInputRefs.current[variantIndex] = element
+    }}
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    hidden
+    disabled={saving}
+    onChange={(e) => {
+      const file = e.target.files?.[0]
+      if (file) handleVariantImage(variantIndex, file)
+      e.target.value = ''
+    }}
+  />
+
+  {variant.imagePreview || variant.imageUrl ? (
+    <div className="variant-image-preview">
+      <img
+        src={variant.imagePreview || variant.imageUrl}
+        alt={`Variant ${variantIndex + 1} preview`}
+      />
+
+      <div className="variant-image-actions">
+        <button
+          type="button"
+          className="btn btn-outline"
+          onClick={() =>
+            variantImageInputRefs.current[variantIndex]?.click()
+          }
+          disabled={saving}
+        >
+          Change image
+        </button>
+
+        <button
+          type="button"
+          className="variant-image-remove"
+          onClick={() => {
+            setForm((current) => ({
+              ...current,
+              variants: current.variants.map((item, i) =>
+                i === variantIndex
+                  ? {
+                      ...item,
+                      imageUrl: '',
+                      imageFile: null,
+                      imagePreview: '',
+                    }
+                  : item,
+              ),
+            }))
+          }}
+          disabled={saving}
+        >
+          Remove
+        </button>
+      </div>
+    </div>
+  ) : (
+    <button
+      type="button"
+      className="variant-image-upload"
+      onClick={() =>
+        variantImageInputRefs.current[variantIndex]?.click()
+      }
+      disabled={saving}
+    >
+      <span>+</span>
+      <strong>Choose variant image</strong>
+      <small>JPG, PNG or WebP · Maximum 5MB</small>
+    </button>
+  )}
+</div>
                     </div>
 
                     <div className="admin-tags-field">
