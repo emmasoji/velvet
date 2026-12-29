@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ImagePlus, Trash2 } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useProducts } from '../../context/ProductsContext'
 import { supabase } from '../../lib/supabase'
 import { removeStorageImages } from '../../lib/storageImages'
@@ -34,14 +36,12 @@ function makeSlug(value) {
 function createEmptyVariant() {
   return {
     id: null,
-    sku: '',
     optionValues: {},
     price: '',
     stock: '0',
     imageUrl: '',
     imageFile: null,
     imagePreview: '',
-    isActive: true,
   }
 }
 
@@ -63,6 +63,14 @@ export default function AdminProducts() {
   const [galleryItems, setGalleryItems] = useState([])
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const [toast, setToast] = useState('')
+
+  useEffect(() => {
+    if (!toast) return undefined
+
+    const timeout = window.setTimeout(() => setToast(''), 5100)
+    return () => window.clearTimeout(timeout)
+  }, [toast])
   const [formError, setFormError] = useState('')
 
   const imageInputRef = useRef(null)
@@ -141,12 +149,28 @@ export default function AdminProducts() {
     const variant = form.variants[variantIndex]
     const optionValues = { ...variant.optionValues }
 
-    let number = Object.keys(optionValues).length + 1
-    let optionName = `Option ${number}`
+    const suggestions = [
+      'Size',
+      'Colour',
+      'Material',
+      'Style',
+      'Model',
+      'Pack size',
+      'Length',
+      'Capacity',
+    ]
 
-    while (Object.prototype.hasOwnProperty.call(optionValues, optionName)) {
-      number += 1
-      optionName = `Option ${number}`
+    let optionName =
+      suggestions.find((name) => !Object.prototype.hasOwnProperty.call(optionValues, name))
+
+    if (!optionName) {
+      let number = 1
+      optionName = `Custom option ${number}`
+
+      while (Object.prototype.hasOwnProperty.call(optionValues, optionName)) {
+        number += 1
+        optionName = `Custom option ${number}`
+      }
     }
 
     optionValues[optionName] = ''
@@ -225,14 +249,12 @@ export default function AdminProducts() {
       perks: Array.isArray(product.perks) ? [...product.perks] : [],
       variants: existingVariants.map((variant) => ({
   id: variant.id,
-  sku: variant.sku || '',
   optionValues: { ...(variant.optionValues || {}) },
   price: variant.price == null ? '' : String(variant.price),
   stock: String(variant.stock ?? 0),
   imageUrl: variant.imageUrl || '',
   imageFile: null,
   imagePreview: variant.imageUrl || '',
-  isActive: Boolean(variant.isActive),
 })),
     })
 
@@ -423,12 +445,6 @@ const uploadVariantImage = async (variant) => {
         },
       )
 
-      if (Object.keys(optionValues).length === 0) {
-        throw new Error(
-          `Variant ${index + 1} needs at least one completed option.`,
-        )
-      }
-
       const stock = Number(variant.stock)
       const price =
         variant.price === '' ? null : Number(variant.price)
@@ -453,12 +469,12 @@ const uploadVariantImage = async (variant) => {
       const payload = {
         id: variant.id || crypto.randomUUID(),
         product_id: productId,
-        sku: variant.sku.trim() || null,
+        sku: null,
         option_values: optionValues,
         price,
         stock,
         image_url: imageUrl || null,
-        is_active: Boolean(variant.isActive),
+        is_active: true,
       }
 
       return payload
@@ -466,13 +482,15 @@ const uploadVariantImage = async (variant) => {
   )
 
   // Prevent duplicate option combinations.
-  const combinationKeys = variantsToSave.map((variant) =>
-    JSON.stringify(
-      Object.entries(variant.option_values).sort(([a], [b]) =>
-        a.localeCompare(b),
+  const combinationKeys = variantsToSave
+    .filter((variant) => Object.keys(variant.option_values).length > 0)
+    .map((variant) =>
+      JSON.stringify(
+        Object.entries(variant.option_values).sort(([a], [b]) =>
+          a.localeCompare(b),
+        ),
       ),
-    ),
-  )
+    )
 
   if (new Set(combinationKeys).size !== combinationKeys.length) {
     throw new Error(
@@ -596,7 +614,13 @@ const uploadVariantImage = async (variant) => {
   productSaved = true
 
   await saveVariants(savedProductId)
-
+  setToast(
+    savedProduct.storageCleanupWarning
+      ? `Product saved, but image cleanup needs attention: ${savedProduct.storageCleanupWarning}`
+      : editing === 'new'
+        ? 'Product created successfully.'
+        : 'Product updated successfully.',
+  )
   setMessage(
     savedProduct.storageCleanupWarning
       ? `Product saved, but the previous image could not be removed: ${savedProduct.storageCleanupWarning}`
@@ -665,6 +689,12 @@ const uploadVariantImage = async (variant) => {
 
   return (
     <div>
+      {toast && (
+        <div className="admin-save-toast" role="status" aria-live="polite">
+          <span className="admin-save-toast-icon">✓</span>
+          <span>{toast}</span>
+        </div>
+      )}
       <div className="admin-header-row">
         <h1 className="admin-title">Products</h1>
 
@@ -690,8 +720,20 @@ const uploadVariantImage = async (variant) => {
       )}
 
       {editing && (
-        <div className="admin-form-card">
-          <h3>{editing === 'new' ? 'New product' : 'Edit product'}</h3>
+        <div className="admin-product-editor">
+          <div className="admin-form-card">
+            <div className="admin-product-editor-header">
+              <button
+                type="button"
+                className="admin-product-back"
+                onClick={closeForm}
+                disabled={saving}
+                aria-label="Back to products"
+              >
+                <ChevronLeft size={23} />
+              </button>
+              <h2>{editing === 'new' ? 'Create product' : 'Edit product'}</h2>
+            </div>
 
           <div className="admin-form-grid">
             <label>
@@ -952,8 +994,9 @@ const uploadVariantImage = async (variant) => {
               </div>
 
               <p className="admin-note">
-                Create each sellable combination separately. For example,
-                Colour: Black and Size: Medium.
+                Add variants when a product has different versions. Options
+                such as Size, Colour, Material, Style, Model, Pack size,
+                Length or Capacity are optional.
               </p>
 
               {form.variants.length === 0 && (
@@ -993,21 +1036,6 @@ const uploadVariantImage = async (variant) => {
                     </div>
 
                     <div className="admin-form-grid">
-                      <label>
-                        SKU (optional)
-                        <input
-                          value={variant.sku}
-                          onChange={(e) =>
-                            updateVariant(
-                              variantIndex,
-                              'sku',
-                              e.target.value,
-                            )
-                          }
-                          placeholder="e.g. SHIRT-BLK-M"
-                        />
-                      </label>
-
                       <label>
                         Variant price (optional)
                         <input
@@ -1073,13 +1101,15 @@ const uploadVariantImage = async (variant) => {
       <div className="variant-image-actions">
         <button
           type="button"
-          className="btn btn-outline"
+          className="variant-image-icon-button"
           onClick={() =>
             variantImageInputRefs.current[variantIndex]?.click()
           }
           disabled={saving}
+          aria-label="Change variant image"
+          title="Change image"
         >
-          Change image
+          <ImagePlus size={18} />
         </button>
 
         <button
@@ -1101,8 +1131,10 @@ const uploadVariantImage = async (variant) => {
             }))
           }}
           disabled={saving}
+          aria-label="Remove variant image"
+          title="Remove image"
         >
-          Remove
+          <Trash2 size={18} />
         </button>
       </div>
     </div>
@@ -1158,7 +1190,7 @@ const uploadVariantImage = async (variant) => {
                                   true,
                                 )
                               }
-                              placeholder="Option name (e.g. Size)"
+                              placeholder="Option name (e.g. Size, Colour, Material)"
                               aria-label={`Variant ${variantIndex + 1} option name`}
                             />
 
@@ -1173,7 +1205,7 @@ const uploadVariantImage = async (variant) => {
                                   false,
                                 )
                               }
-                              placeholder="Option value (e.g. Medium)"
+                              placeholder="Option value (e.g. Medium, Black, Silicone)"
                               aria-label={`Variant ${variantIndex + 1} option value`}
                             />
 
@@ -1197,25 +1229,11 @@ const uploadVariantImage = async (variant) => {
 
                       {Object.keys(variant.optionValues).length === 0 && (
                         <p className="admin-note">
-                          Add at least one option to identify this variant.
+                          Options are optional. You can leave this section empty.
                         </p>
                       )}
                     </div>
 
-                    <label className="admin-featured-option">
-                      <input
-                        type="checkbox"
-                        checked={variant.isActive}
-                        onChange={(e) =>
-                          updateVariant(
-                            variantIndex,
-                            'isActive',
-                            e.target.checked,
-                          )
-                        }
-                      />
-                      Variant is available to customers
-                    </label>
                   </div>
                 ))}
               </div>
@@ -1294,13 +1312,7 @@ const uploadVariantImage = async (variant) => {
               {saving ? 'Saving...' : 'Save product'}
             </button>
 
-            <button
-              className="btn btn-outline"
-              onClick={closeForm}
-              disabled={saving}
-            >
-              Cancel
-            </button>
+          </div>
           </div>
         </div>
       )}

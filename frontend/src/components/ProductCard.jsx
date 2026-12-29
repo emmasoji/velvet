@@ -30,6 +30,29 @@ export default function ProductCard({ product, variant = 'default' }) {
 
   const badgeLabel = formatBadgeLabel(product.badge)
 
+  const availableVariants = (product.variants || []).filter(
+    (item) => item.isActive && Number(item.stock) > 0,
+  )
+
+  const prices = (product.variants || [])
+    .filter((item) => item.isActive && Number.isFinite(Number(item.price)))
+    .map((item) => Number(item.price))
+
+  const displayPrice = prices.length ? Math.min(...prices) : null
+
+  const handleAdd = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+
+    if (availableVariants.length === 1) {
+      addItem({ ...product, selectedVariant: availableVariants[0] })
+      openCart()
+      return
+    }
+
+    window.location.href = `/product/${product.id}`
+  }
+
   return (
     <Link
       to={`/product/${product.id}`}
@@ -66,7 +89,9 @@ export default function ProductCard({ product, variant = 'default' }) {
         <div className="product-meta">
           <div className="product-price-block">
             <span className="price">
-              ${Number(product.price).toFixed(2)}
+              {displayPrice === null
+                ? 'Unavailable'
+                : `$${displayPrice.toFixed(2)}`}
             </span>
             {badgeLabel && (
               <span

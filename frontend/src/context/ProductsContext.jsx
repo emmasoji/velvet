@@ -22,8 +22,11 @@ function mapVariant(variant) {
     id: variant.id,
     sku: variant.sku || '',
     optionValues: variant.option_values || {},
-    price:
-      variant.price == null ? null : Number(variant.price),
+    price: Number(variant.price),
+    originalPrice:
+      variant.original_price == null
+        ? null
+        : Number(variant.original_price),
     stock: Number(variant.stock || 0),
     imageUrl: variant.image_url || '',
     isActive: variant.is_active,
@@ -39,12 +42,6 @@ function mapProduct(row) {
     slug: row.slug,
     category: row.categories?.name || 'Uncategorised',
     categoryId: row.category_id,
-    price: Number(row.price),
-    originalPrice:
-      row.original_price == null
-        ? null
-        : Number(row.original_price),
-    stock: Number(row.stock || 0),
     badge: row.badge,
     rating: Number(row.rating || 0),
     reviews: row.reviews_count || 0,

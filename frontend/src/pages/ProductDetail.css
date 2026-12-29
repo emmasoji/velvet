@@ -2327,3 +2327,19 @@
     right: 12px;
   }
 }
+
+/* Variant original price */
+.pd-price .pd-selling-price {
+  display: inline-block;
+}
+
+.pd-price .pd-original-price,
+.pd-mobile-price .pd-original-price {
+  display: inline-block;
+  margin-left: 9px;
+  color: #999;
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-decoration: line-through;
+}
+

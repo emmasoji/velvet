@@ -57,17 +57,7 @@ export default function ProductDetail() {
 
   const variants = product?.variants || []
 
-  const optionNames = useMemo(() => {
-    return [
-      ...new Set(
-        variants.flatMap((variant) =>
-          Object.keys(variant.optionValues || {}),
-        ),
-      ),
-    ]
-  }, [variants])
-
-  const [selectedOptions, setSelectedOptions] = useState({})
+  const [selectedVariantId, setSelectedVariantId] = useState(null)
   const [quantity, setQuantity] = useState(1)
   const [activeImage, setActiveImage] = useState(0)
   const [activeTab, setActiveTab] = useState('overview')
@@ -122,7 +112,7 @@ export default function ProductDetail() {
 
     const firstVariant = variants[0]
 
-    setSelectedOptions(firstVariant?.optionValues || {})
+    setSelectedVariantId(firstVariant?.id || null)
     setQuantity(1)
     setActiveImage(0)
   }, [product?.id])
@@ -163,27 +153,16 @@ export default function ProductDetail() {
     }
   }, [product?.id])
 
-  const selectedVariant = useMemo(() => {
-    if (!variants.length) return null
-
-    return variants.find((variant) =>
-      optionNames.every(
-        (name) =>
-          String(variant.optionValues?.[name] ?? '') ===
-          String(selectedOptions[name] ?? ''),
-      ),
-    ) || null
-  }, [variants, optionNames, selectedOptions])
+  const selectedVariant = useMemo(
+    () => variants.find((variant) => variant.id === selectedVariantId) || null,
+    [variants, selectedVariantId],
+  )
 
   const hasVariants = variants.length > 0
-  const variantSelectionValid = !hasVariants || Boolean(selectedVariant)
-
-  const currentPrice =
-    selectedVariant?.price ?? product?.price ?? 0
-
-  const currentStock = hasVariants
-    ? selectedVariant?.stock ?? 0
-    : Number(product?.stock || 0)
+  const variantSelectionValid = Boolean(selectedVariant)
+  const currentPrice = Number(selectedVariant?.price || 0)
+  const currentOriginalPrice = selectedVariant?.originalPrice ?? null
+  const currentStock = Number(selectedVariant?.stock || 0)
 
   const galleryImages = useMemo(() => {
     if (!product) return []
@@ -422,10 +401,21 @@ export default function ProductDetail() {
 
           <div className="pd-price-row">
             <div className="pd-price">
-              {currentPrice.toLocaleString(undefined, {
-                style: 'currency',
-                currency: 'USD',
-              })}
+              <span className="pd-selling-price">
+                {currentPrice.toLocaleString(undefined, {
+                  style: 'currency',
+                  currency: 'USD',
+                })}
+              </span>
+              {currentOriginalPrice != null &&
+                currentOriginalPrice > currentPrice && (
+                  <del className="pd-original-price">
+                    {currentOriginalPrice.toLocaleString(undefined, {
+                      style: 'currency',
+                      currency: 'USD',
+                    })}
+                  </del>
+                )}
             </div>
 
             <a
@@ -459,9 +449,7 @@ export default function ProductDetail() {
                       aria-label={`Select variant ${index + 1}`}
                       aria-pressed={selected}
                       onClick={() => {
-                        setSelectedOptions({
-                          ...(variant.optionValues || {}),
-                        })
+                        setSelectedVariantId(variant.id)
                         setQuantity(1)
                       }}
                     >
@@ -667,6 +655,15 @@ export default function ProductDetail() {
               currency: 'USD',
             })}
           </strong>
+          {currentOriginalPrice != null &&
+            currentOriginalPrice > currentPrice && (
+              <del className="pd-original-price">
+                {currentOriginalPrice.toLocaleString(undefined, {
+                  style: 'currency',
+                  currency: 'USD',
+                })}
+              </del>
+            )}
         </div>
 
         <button
