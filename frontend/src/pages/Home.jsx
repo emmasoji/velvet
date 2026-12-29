@@ -154,6 +154,7 @@ const DEFAULT_CONTENT = {
     trust: true,
     story: true,
     featured: true,
+    topWeek: true,
     categories: true,
     testimonials: true,
     cta: true,
@@ -161,9 +162,10 @@ const DEFAULT_CONTENT = {
 
   sectionOrder: [
     "hero",
-    "trust",
-    "story",
     "featured",
+    "story",
+    "topWeek",
+    "trust",
     "categories",
     "testimonials",
     "cta",
@@ -247,7 +249,7 @@ function mergeContent(saved) {
       ...(saved.sectionVisibility || {}),
     },
     trustItems: saved.trustItems || DEFAULT_CONTENT.trustItems,
-    sectionOrder: saved.sectionOrder || DEFAULT_CONTENT.sectionOrder,
+    sectionOrder: DEFAULT_CONTENT.sectionOrder,
   };
 }
 
@@ -349,72 +351,75 @@ export default function Home() {
     })
     .filter((card) => card.slug);
 
+  const topWeekProducts = products
+    .filter((p) => p.isFeatured || (p.badge && String(p.badge).toLowerCase().includes("best")))
+    .slice(0, 8);
+  const topWeekList =
+    topWeekProducts.length >= 4 ? topWeekProducts : products.slice(0, 8);
+
+  const spotlightProduct = heroProduct || products[0] || null;
+
   const testimonialItems = content.testimonials.items || [];
 
   const sections = {
     hero: (
       <section className="hero" key="hero">
-        <div className="container hero-grid">
-          <div className="hero-content">
-            <p className="hero-eyebrow">{content.hero.eyebrow}</p>
-
-            <h1 className="hero-title">
-              <span className="hero-line">{content.hero.title}</span>
-              <span className="signature-line" aria-hidden="true" />
-              <span className="hero-line hero-accent">
-                {content.hero.accent}
-              </span>
-            </h1>
-
-            <p className="hero-sub">{content.hero.subtitle}</p>
-
-            <div className="hero-actions">
+        <div className="container hero-split">
+          <div className="hero-main">
+            {(content.hero.image || heroProduct?.image) && (
+              <img
+                className="hero-main-bg"
+                src={content.hero.image || heroProduct.image}
+                alt=""
+              />
+            )}
+            <div className="hero-main-content">
+              <p className="hero-eyebrow">{content.hero.eyebrow}</p>
+              <h1 className="hero-title">
+                {content.hero.title}{" "}
+                <span className="hero-accent">{content.hero.accent}</span>
+              </h1>
+              <p className="hero-sub">{content.hero.subtitle}</p>
               <Link
                 to={content.hero.primaryLink || "/shop"}
-                className="btn btn-primary">
+                className="btn btn-primary"
+              >
                 {content.hero.primaryText}
                 <ArrowRight size={18} />
               </Link>
-
-              {content.hero.secondaryText && (
-                <Link
-                  to={content.hero.secondaryLink || "/shop"}
-                  className="btn btn-outline">
-                  {content.hero.secondaryText}
-                </Link>
-              )}
-            </div>
-
-            <div className="hero-stats">
-              {(content.hero.stats || []).map((stat, index) => (
-                <div key={`${stat.label}-${index}`}>
-                  <strong>{stat.value}</strong>
-                  <span>{stat.label}</span>
-                </div>
-              ))}
             </div>
           </div>
 
-          <div className="hero-visual">
-            <div className="hero-product-showcase">
-              {content.hero.image || heroProduct?.image ? (
-                <img
-                  src={content.hero.image || heroProduct.image}
-                  alt={heroProduct?.name || "Velvet Ride featured product"}
-                  className="hero-product-photo"
-                  fetchPriority="high"
-                />
-              ) : (
-                <div className="hero-product-placeholder">
-                  <span>◆</span>
-                  <p>Choose a featured product or upload a hero image.</p>
-                </div>
+          <div className="hero-side">
+            <Link
+              to={content.hero.secondaryLink || "/shop?cat=couples"}
+              className="hero-side-card"
+            >
+              <div>
+                <h3>{content.hero.secondaryText || "For couples"}</h3>
+                <p>Shared moments, considered design.</p>
+                <span className="hero-side-link">Shop now →</span>
+              </div>
+              {featuredProducts[1]?.image && (
+                <img src={featuredProducts[1].image} alt="" />
               )}
-            </div>
+            </Link>
+
+            <Link to="/shop" className="hero-side-card">
+              <div>
+                <h3>New arrivals</h3>
+                <p>Fresh pieces, same quiet standard.</p>
+                <span className="hero-side-link">Explore →</span>
+              </div>
+              {featuredProducts[2]?.image && (
+                <img src={featuredProducts[2].image} alt="" />
+              )}
+            </Link>
           </div>
         </div>
       </section>
     ),
+
 
     trust: (
       <section className="trust-bar" key="trust">
@@ -437,51 +442,62 @@ export default function Home() {
     ),
 
     story: (
-      <section className="story" key="story">
+      <section className="story product-spotlight" key="story">
         <div className="container story-grid">
-          <div className="story-images story-images-single reveal">
-            <div
-              className="story-img main"
-              role="img"
-              aria-label="An intimate moment representing connection and self-discovery"
-              style={
-                content.story.image1 || content.story.image2
-                  ? {
-                      backgroundImage: `url("${content.story.image1 || content.story.image2}")`,
-                    }
-                  : undefined
-              }
-            />
-          </div>
-
           <div className="story-content reveal">
+            <p className="spotlight-eyebrow">Product spotlight</p>
             <h2 className="section-title">
-              {content.story.title.split("\n").map((line, index) => (
-                <span key={index}>
-                  {index > 0 && <br />}
-                  {line}
-                </span>
-              ))}
+              {spotlightProduct?.name
+                ? spotlightProduct.name
+                : content.story.title.split("\n").map((line, index) => (
+                    <span key={index}>
+                      {index > 0 && <br />}
+                      {line}
+                    </span>
+                  ))}
             </h2>
-
-            <p>{content.story.paragraph1}</p>
+            <p>
+              {spotlightProduct?.description || content.story.paragraph1}
+            </p>
             <p>{content.story.paragraph2}</p>
-
             <div className="story-rating">
               <div className="stars">★★★★★</div>
               <span>{content.story.rating}</span>
             </div>
-
             <Link
-              to={content.story.buttonLink || "/shop"}
-              className="btn btn-dark">
-              {content.story.buttonText}
+              to={
+                spotlightProduct
+                  ? `/product/${spotlightProduct.id}`
+                  : content.story.buttonLink || "/shop"
+              }
+              className="btn btn-dark"
+            >
+              {spotlightProduct ? "View product" : content.story.buttonText}
               <ArrowRight size={16} />
             </Link>
+          </div>
+          <div className="story-images story-images-single reveal">
+            {spotlightProduct?.image || content.story.image1 || content.story.image2 ? (
+              <div
+                className="story-img main"
+                role="img"
+                aria-label={spotlightProduct?.name || "Product spotlight"}
+                style={{
+                  backgroundImage: `url("${
+                    spotlightProduct?.image ||
+                    content.story.image1 ||
+                    content.story.image2
+                  }")`,
+                }}
+              />
+            ) : (
+              <div className="story-img main" />
+            )}
           </div>
         </div>
       </section>
     ),
+
 
     featured: (
       <section
@@ -503,7 +519,7 @@ export default function Home() {
       >
         <div className="container">
           <div className="section-header featured-header reveal">
-            <h2 className="section-title" style={{ color: "#d97745" }}>{content.featured.title}</h2>
+            <h2 className="section-title">{content.featured.title}</h2>
             {/* View all moved to section footer */}
           </div>
 
@@ -523,7 +539,7 @@ export default function Home() {
             )}
           </div>
 
-          <div className="featured-footer reveal" style={{ color: "#d97745" }}>
+          <div className="featured-footer reveal">
             <Link to="/shop" className="featured-view-all">
               View all
               <ArrowRight size={14} />
@@ -537,7 +553,7 @@ export default function Home() {
     categories: (
       <section className="categories product-range" key="categories">
         <div className="container">
-          <h2 className="section-title categories-title reveal" style={{ color: "#d97745" }}>
+          <h2 className="section-title categories-title reveal">
             Product Range
           </h2>
 
