@@ -9,6 +9,7 @@ import {
   UserRound,
 } from "lucide-react";
 
+import HeroGallery from "../components/HeroGallery";
 import { useProducts } from "../context/ProductsContext";
 import { supabase } from "../lib/supabase";
 import ProductCard from "../components/ProductCard";
@@ -85,7 +86,7 @@ const DEFAULT_CONTENT = {
     featuredProductId: "",
     image: "",
   },
-
+  images: [],
   trustItems: [
     {
       icon: "Shield",
@@ -223,6 +224,12 @@ function mergeContent(saved) {
     hero: {
       ...DEFAULT_CONTENT.hero,
       ...(saved.hero || {}),
+      images:
+        saved.hero && Array.isArray(saved.hero.images) && saved.hero.images.length
+          ? saved.hero.images
+          : saved.hero?.image
+            ? [saved.hero.image]
+            : DEFAULT_CONTENT.hero.images || [],
     },
     story: {
       ...DEFAULT_CONTENT.story,
@@ -363,61 +370,19 @@ export default function Home() {
 
   const sections = {
     hero: (
-      <section className="hero" key="hero">
-        <div className="container hero-split">
-          <div className="hero-main">
-            {(content.hero.image || heroProduct?.image) && (
-              <img
-                className="hero-main-bg"
-                src={content.hero.image || heroProduct.image}
-                alt=""
-              />
-            )}
-            <div className="hero-main-content">
-              <p className="hero-eyebrow">{content.hero.eyebrow}</p>
-              <h1 className="hero-title">
-                {content.hero.title}{" "}
-                <span className="hero-accent">{content.hero.accent}</span>
-              </h1>
-              <p className="hero-sub">{content.hero.subtitle}</p>
-              <Link
-                to={content.hero.primaryLink || "/shop"}
-                className="btn btn-primary"
-              >
-                {content.hero.primaryText}
-                <ArrowRight size={18} />
-              </Link>
-            </div>
-          </div>
-
-          <div className="hero-side">
-            <Link
-              to={content.hero.secondaryLink || "/shop?cat=couples"}
-              className="hero-side-card"
-            >
-              <div>
-                <h3>{content.hero.secondaryText || "For couples"}</h3>
-                <p>Shared moments, considered design.</p>
-                <span className="hero-side-link">Shop now →</span>
-              </div>
-              {featuredProducts[1]?.image && (
-                <img src={featuredProducts[1].image} alt="" />
-              )}
-            </Link>
-
-            <Link to="/shop" className="hero-side-card">
-              <div>
-                <h3>New arrivals</h3>
-                <p>Fresh pieces, same quiet standard.</p>
-                <span className="hero-side-link">Explore →</span>
-              </div>
-              {featuredProducts[2]?.image && (
-                <img src={featuredProducts[2].image} alt="" />
-              )}
-            </Link>
-          </div>
-        </div>
-      </section>
+      <HeroGallery
+        key="hero"
+        images={content.hero.images || []}
+        fallbackImage={content.hero.image || heroProduct?.image || ""}
+        eyebrow={content.hero.eyebrow}
+        title={content.hero.title}
+        accent={content.hero.accent}
+        subtitle={content.hero.subtitle}
+        primaryText={content.hero.primaryText}
+        primaryLink={content.hero.primaryLink}
+        secondaryText={content.hero.secondaryText}
+        secondaryLink={content.hero.secondaryLink}
+      />
     ),
 
 

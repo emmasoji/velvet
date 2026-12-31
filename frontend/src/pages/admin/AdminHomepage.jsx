@@ -35,6 +35,7 @@ const DEFAULT_CONTENT = {
     image: "",
   },
 
+  images: [],
   trustItems: [
     {
       icon: "Shield",
@@ -238,6 +239,12 @@ export default function AdminHomepage() {
       hero: {
         ...DEFAULT_CONTENT.hero,
         ...(saved.hero || {}),
+        images:
+          saved.hero && Array.isArray(saved.hero.images) && saved.hero.images.length
+            ? saved.hero.images
+            : saved.hero?.image
+              ? [saved.hero.image]
+              : [],
       },
       story: {
         ...DEFAULT_CONTENT.story,
