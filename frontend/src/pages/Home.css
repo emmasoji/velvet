@@ -381,14 +381,13 @@
 }
 
 /* =========================================
-   TESTIMONIALS — AUTOMATIC EDITORIAL MARQUEE
-   Existing Velvet Ride colours preserved
-========================================= */
+   TESTIMONIALS — dark navy, readable cards
+   ========================================= */
 
 .testimonials {
-  padding: 110px 0 120px;
+  padding: 100px 0 110px;
   background: var(--ink);
-  color: white;
+  color: #fff;
   overflow: hidden;
 }
 
@@ -401,11 +400,11 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 40px;
-  margin-bottom: 54px;
+  margin-bottom: 48px;
 }
 
 .testimonials .section-title {
-  color: white;
+  color: #fff;
   margin: 0;
 }
 
@@ -415,18 +414,17 @@
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .testimonials-sub {
-  color: rgba(255, 255, 255, 0.65);
-  max-width: 360px;
+  color: rgba(255, 255, 255, 0.7);
+  max-width: 380px;
   font-size: 0.98rem;
-  line-height: 1.7;
-  margin: 0 0 5px;
+  line-height: 1.65;
+  margin: 0;
 }
 
-/* Scrolling viewport */
 .testimonial-marquee {
   width: 100%;
   overflow: hidden;
@@ -435,20 +433,19 @@
   -webkit-mask-image: linear-gradient(
     to right,
     transparent,
-    black 3%,
-    black 97%,
+    black 4%,
+    black 96%,
     transparent
   );
   mask-image: linear-gradient(
     to right,
     transparent,
-    black 3%,
-    black 97%,
+    black 4%,
+    black 96%,
     transparent
   );
 }
 
-/* Moving track */
 .testimonial-track {
   display: flex;
   width: max-content;
@@ -464,23 +461,16 @@
   padding-right: 22px;
 }
 
-/* Pause when customer interacts */
 .testimonial-marquee:hover .testimonial-track,
 .testimonial-marquee:focus-within .testimonial-track {
   animation-play-state: paused;
 }
 
 @keyframes testimonial-scroll {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(-50%);
-  }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
-/* Individual cards */
 .testimonial-card {
   position: relative;
   display: flex;
@@ -489,38 +479,34 @@
   flex: 0 0 350px;
   min-height: 285px;
   padding: 28px;
-  border-radius: 17px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.055);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
   overflow: hidden;
-  transition:
-    background 0.3s ease,
-    border-color 0.3s ease,
-    transform 0.3s ease;
+  transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
 }
 
 .testimonial-card:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.2);
-  transform: translateY(-5px);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  transform: translateY(-4px);
 }
 
-/* Featured card */
 .testimonial-card-featured {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
   border-color: var(--accent);
 }
 
 .testimonial-card-featured:hover {
-  background: rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.16);
 }
 
-/* Card heading */
 .testimonial-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .testimonial-card .stars {
@@ -532,34 +518,26 @@
 .testimonial-quote-mark {
   color: var(--accent);
   font-family: var(--font-display);
-  font-size: 4.5rem;
+  font-size: 3.5rem;
   line-height: 0.7;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
-/* Review text */
 .testimonial-text {
   flex: 1;
-  color: rgba(255, 255, 255, 0.9);
-  font-family: var(--font-display);
-  font-size: 1.08rem;
-  line-height: 1.7;
-  margin: 0 0 30px;
-}
-
-/* Customer details */
-.testimonial-author {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  line-height: 1.65;
+  margin: 0 0 24px;
 }
 
 .testimonial-author {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .author-avatar {
@@ -570,10 +548,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: rgba(255, 255, 255, 0.85);
-  box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .testimonial-author strong {
@@ -583,13 +560,7 @@
   color: #fff;
 }
 
-.testimonial-author-details strong {
-  display: block;
-  color: white;
-  font-size: 0.9rem;
-  margin-bottom: 4px;
-}
-
+.testimonial-author span,
 .testimonial-author-details span {
   display: block;
   color: rgba(255, 255, 255, 0.55);
@@ -601,57 +572,36 @@
   padding: 30px 0;
 }
 
-/* Responsive testimonials */
 @media (max-width: 900px) {
   .testimonials {
-    padding: 80px 0;
+    padding: 72px 0;
   }
-
   .testimonials-heading {
-    align-items: flex-start;
     flex-direction: column;
-    gap: 18px;
-    margin-bottom: 35px;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 32px;
   }
-
-  .testimonials-sub {
-    max-width: 480px;
-  }
-
   .testimonial-card {
-    flex-basis: 320px;
-    min-height: 270px;
+    flex-basis: 300px;
+    min-height: 260px;
   }
 }
 
 @media (max-width: 560px) {
   .testimonials {
-    padding: 70px 0;
+    padding: 56px 0;
   }
-
   .testimonial-marquee {
     -webkit-mask-image: none;
     mask-image: none;
   }
-
-  .testimonial-track {
-    animation-duration: 38s;
-  }
-
-  .testimonial-set {
-    gap: 14px;
-    padding-right: 14px;
-  }
-
   .testimonial-card {
-    flex-basis: 285px;
-    min-height: 255px;
+    flex-basis: 280px;
     padding: 22px;
-    border-radius: 14px;
   }
-
   .testimonial-text {
-    font-size: 0.98rem;
+    font-size: 0.95rem;
   }
 }
 
@@ -659,13 +609,13 @@
   .testimonial-track {
     animation: none;
   }
-
   .testimonial-marquee {
     overflow-x: auto;
     -webkit-mask-image: none;
     mask-image: none;
   }
 }
+/* end testimonials-fixed */
 
 /* CTA */
 .cta-banner {
@@ -1635,30 +1585,6 @@
   color: rgba(255, 255, 255, 0.7);
   margin: 0 0 24px;
   max-width: 420px;
-}
-
-/* 7. TESTIMONIALS light + score */
-.testimonials {
-  padding: 72px 0;
-  background: #fff;
-  color: var(--ink);
-}
-
-.testimonials .section-title {
-  color: var(--ink);
-}
-
-.testimonials-eyebrow {
-  color: var(--accent);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-}
-
-.testimonials-sub {
-  color: var(--muted);
 }
 
 @media (max-width: 900px) {

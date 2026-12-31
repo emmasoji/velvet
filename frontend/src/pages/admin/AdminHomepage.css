@@ -540,3 +540,36 @@
     align-items: flex-start;
   }
 }
+
+.home-editor-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.home-editor-gallery-item {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line, #e4dfd8);
+  aspect-ratio: 1;
+  background: #f3f1ed;
+}
+
+.home-editor-gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-editor-gallery-item .home-editor-icon-button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: rgba(11, 26, 46, 0.75);
+  color: #fff;
+  border-radius: 8px;
+  padding: 6px;
+}

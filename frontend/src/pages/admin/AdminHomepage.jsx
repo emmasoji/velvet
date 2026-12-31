@@ -346,6 +346,15 @@ export default function AdminHomepage() {
         }
 
         if (fieldPath === "hero.image") next.hero.image = imageUrl;
+        if (fieldPath === "hero.gallery") {
+          const list = Array.isArray(next.hero.images) ? [...next.hero.images] : [];
+          if (next.hero.image && !list.includes(next.hero.image)) {
+            list.unshift(next.hero.image);
+          }
+          list.push(imageUrl);
+          next.hero.images = list;
+          next.hero.image = list[0] || "";
+        }
         if (fieldPath === "story.image1") next.story.image1 = imageUrl;
         if (fieldPath === "story.image2") next.story.image2 = imageUrl;
         if (fieldPath === "cta.backgroundImage")
@@ -439,6 +448,38 @@ export default function AdminHomepage() {
         stats: [...current.hero.stats, { value: "", label: "" }],
       },
     }));
+  };
+
+  const removeHeroGalleryImage = async (url) => {
+    const list = (content.hero.images || []).filter((u) => u !== url);
+    const nextImage =
+      list[0] || (content.hero.image === url ? "" : content.hero.image);
+
+    setContent((current) => ({
+      ...current,
+      hero: {
+        ...current.hero,
+        images: list,
+        image: nextImage || "",
+      },
+    }));
+
+    try {
+      const marker = "/storage/v1/object/public/product-images/";
+      const idx = String(url).indexOf(marker);
+      if (idx !== -1) {
+        const objectPath = decodeURIComponent(
+          String(url).slice(idx + marker.length)
+        );
+        if (objectPath && !objectPath.includes("..")) {
+          await supabase.storage.from("product-images").remove([objectPath]);
+        }
+      }
+    } catch (e) {
+      console.warn("Storage delete skipped:", e?.message || e);
+    }
+
+    setMessage("Image removed from gallery. Save homepage to keep changes.");
   };
 
   const removeStat = (index) => {
@@ -646,20 +687,34 @@ export default function AdminHomepage() {
             </button>
 
             <div className="home-editor-section-heading">
-              <h3>Hero featured image</h3>
+              <h3>Hero gallery</h3>
               <p>
-                Upload a transparent product image for the right side of the
-                storefront hero. This image is independent of the featured
-                product selected below.
+                Upload multiple images for the storefront hero carousel.
+                On mobile the gallery fills the screen edge-to-edge.
               </p>
             </div>
 
+            <div className="home-editor-gallery-grid">
+              {(content.hero.images || []).map((url) => (
+                <div className="home-editor-gallery-item" key={url}>
+                  <img src={url} alt="" />
+                  <button
+                    type="button"
+                    className="home-editor-icon-button danger"
+                    onClick={() => removeHeroGalleryImage(url)}
+                    aria-label="Delete image"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+            </div>
+
             <ImageUpload
-              label="Hero product image"
-              value={content.hero.image || ""}
-              uploading={uploading === "hero.image"}
-              onUpload={(file) => uploadImage(file, "hero.image")}
-              onRemove={() => updateSection("hero", "image", "")}
+              label="Add gallery image"
+              value=""
+              uploading={uploading === "hero.gallery"}
+              onUpload={(file) => uploadImage(file, "hero.gallery")}
             />
 
             <div className="home-editor-section-heading">

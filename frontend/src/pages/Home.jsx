@@ -85,8 +85,8 @@ const DEFAULT_CONTENT = {
     ],
     featuredProductId: "",
     image: "",
+    images: [],
   },
-  images: [],
   trustItems: [
     {
       icon: "Shield",
