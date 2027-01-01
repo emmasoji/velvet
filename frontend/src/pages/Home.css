@@ -2368,3 +2368,239 @@
     margin-bottom: 16px;
   }
 }
+
+/* Final homepage spacing and visibility adjustments */
+
+/* Top Picks */
+.featured {
+  padding-top: 8px;
+}
+
+.featured .featured-header {
+  margin-top: 8px;
+  margin-bottom: 24px;
+  padding: 20px max(24px, calc((100vw - 1200px) / 2));
+  position: relative;
+  overflow: hidden;
+}
+
+/* Put the diagonal stripes on the full blue bar */
+.featured .featured-header::before,
+.featured .featured-header::after {
+  content: "";
+  position: absolute;
+  display: block;
+  width: 100px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 4px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.featured .featured-header::before {
+  top: 12px;
+  right: -12px;
+  transform: rotate(45deg);
+  transform-origin: center;
+}
+
+.featured .featured-header::after {
+  bottom: 12px;
+  left: -12px;
+  transform: rotate(45deg);
+  transform-origin: center;
+}
+
+/* Remove the old stripes attached to the heading text */
+.featured .featured-header .section-title::before,
+.featured .featured-header .section-title::after {
+  content: none;
+}
+
+/* Bring Featured closer to the top */
+.product-spotlight.story {
+  padding-top: 32px;
+}
+
+.product-spotlight .spotlight-eyebrow {
+  margin: 0 0 4px;
+}
+
+/* Larger Our Feats circles and stronger connecting line */
+.trust-bar .trust-inner {
+  gap: 0;
+}
+
+.trust-bar .trust-item:not(:last-child)::after {
+  height: 6px;
+  background: var(--accent);
+  border-radius: 6px;
+}
+
+.trust-bar .trust-circle {
+  width: clamp(130px, 17vw, 180px);
+  border: 4px solid var(--accent);
+  padding: 15px;
+  gap: 8px;
+}
+
+.trust-bar .trust-circle .trust-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.trust-bar .trust-circle strong {
+  font-size: clamp(0.72rem, 1.15vw, 0.95rem);
+  line-height: 1.25;
+}
+
+.trust-bar .trust-circle span {
+  font-size: clamp(0.62rem, 1vw, 0.8rem);
+  line-height: 1.3;
+}
+
+@media (max-width: 560px) {
+  .featured .featured-header {
+    margin-top: 6px;
+    margin-bottom: 18px;
+    padding: 17px 16px;
+  }
+
+  .featured .featured-header::before,
+  .featured .featured-header::after {
+    width: 76px;
+    height: 5px;
+  }
+
+  .product-spotlight.story {
+    padding-top: 24px;
+  }
+
+  .trust-bar .trust-circle {
+    width: min(23vw, 112px);
+    padding: 7px 4px;
+    gap: 5px;
+    border-width: 3px;
+  }
+
+  .trust-bar .trust-circle .trust-icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .trust-bar .trust-circle strong {
+    font-size: 0.58rem;
+  }
+
+  .trust-bar .trust-circle span {
+    font-size: 0.5rem;
+  }
+
+  .trust-bar .trust-item:not(:last-child)::after {
+    height: 4px;
+  }
+}
+
+/* Corrected Top Picks spacing and slashes */
+.featured {
+  padding-top: 0;
+}
+
+.featured .featured-header {
+  margin-top: 0;
+  margin-bottom: 14px;
+  padding: 14px max(24px, calc((100vw - 1200px) / 2));
+}
+
+.featured .featured-header::before,
+.featured .featured-header::after {
+  width: 42px;
+  height: 6px;
+}
+
+.featured .featured-header::before {
+  top: 8px;
+  right: -8px;
+}
+
+.featured .featured-header::after {
+  bottom: 8px;
+  left: -8px;
+}
+
+/* Corrected Our Feats sizing */
+.trust-bar .trust-inner {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+
+.trust-bar .trust-item {
+  min-width: 0;
+  padding: 8px 3px;
+}
+
+.trust-bar .trust-item:not(:last-child)::after {
+  height: 5px;
+  border-radius: 5px;
+}
+
+.trust-bar .trust-circle {
+  width: clamp(124px, 16vw, 168px);
+  max-width: 100%;
+  border: 3px solid var(--accent);
+  padding: 12px;
+  gap: 7px;
+}
+
+.trust-bar .trust-circle .trust-icon {
+  width: 27px;
+  height: 27px;
+}
+
+.trust-bar .trust-circle strong {
+  font-size: clamp(0.68rem, 1.05vw, 0.84rem);
+  line-height: 1.2;
+}
+
+.trust-bar .trust-circle span {
+  font-size: clamp(0.57rem, 0.85vw, 0.7rem);
+  line-height: 1.25;
+}
+
+@media (max-width: 560px) {
+  .featured .featured-header {
+    margin-bottom: 12px;
+    padding: 13px 16px;
+  }
+
+  .featured .featured-header::before,
+  .featured .featured-header::after {
+    width: 42px;
+    height: 6px;
+  }
+
+  .trust-bar .trust-circle {
+    width: min(23vw, 106px);
+    padding: 7px 4px;
+    gap: 5px;
+    border-width: 3px;
+  }
+
+  .trust-bar .trust-circle .trust-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .trust-bar .trust-circle strong {
+    font-size: 0.54rem;
+  }
+
+  .trust-bar .trust-circle span {
+    font-size: 0.47rem;
+  }
+
+  .trust-bar .trust-item:not(:last-child)::after {
+    height: 4px;
+  }
+}
