@@ -2604,3 +2604,201 @@
     height: 4px;
   }
 }
+
+/* Top Picks: minimal spacing and shorter diagonal slashes */
+.featured {
+  padding-top: 0;
+  margin-bottom: 5px;
+}
+
+.featured .featured-header {
+  margin-top: 0;
+  margin-bottom: 14px;
+  padding: 14px max(24px, calc((100vw - 1200px) / 2));
+}
+
+.featured .featured-header::before,
+.featured .featured-header::after {
+  width: 42px;
+  height: 6px;
+}
+
+/* Our Feats: restore the original circle appearance */
+.trust-bar .trust-circle {
+  width: clamp(112px, 15vw, 158px);
+  aspect-ratio: 1;
+  border: 1px solid #d9dfe8;
+  padding: 13px;
+  gap: 6px;
+}
+
+.trust-bar .trust-circle .trust-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.trust-bar .trust-circle strong {
+  font-size: clamp(0.58rem, 1vw, 0.75rem);
+  line-height: 1.2;
+}
+
+.trust-bar .trust-circle span {
+  font-size: clamp(0.48rem, 0.85vw, 0.65rem);
+  line-height: 1.25;
+}
+
+/* Thick divider between Featured and Our Feats */
+.trust-bar {
+  border-top: 5px solid var(--line);
+}
+
+@media (max-width: 560px) {
+  .featured {
+    margin-bottom: 5px;
+  }
+
+  .featured .featured-header {
+    margin-bottom: 14px;
+    padding: 14px 16px;
+  }
+
+  .featured .featured-header::before,
+  .featured .featured-header::after {
+    width: 42px;
+    height: 6px;
+  }
+
+  .trust-bar .trust-circle {
+    width: min(22vw, 100px);
+    padding: 7px 4px;
+    gap: 4px;
+  }
+
+  .trust-bar .trust-circle .trust-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .trust-bar .trust-circle strong {
+    font-size: 0.49rem;
+  }
+
+  .trust-bar .trust-circle span {
+    font-size: 0.43rem;
+  }
+}
+
+/* Top Picks: 5px spacing above the section */
+.featured {
+  margin-top: 5px;
+  margin-bottom: 0;
+  padding-top: 0;
+}
+
+/* Our Feats: larger circles, original thin borders */
+.trust-bar .trust-circle {
+  width: clamp(124px, 17vw, 174px);
+  aspect-ratio: 1;
+  border: 1px solid #d9dfe8;
+  padding: 15px;
+  gap: 7px;
+}
+
+.trust-bar .trust-circle .trust-icon {
+  width: 25px;
+  height: 25px;
+}
+
+.trust-bar .trust-circle strong {
+  font-size: clamp(0.64rem, 1.05vw, 0.82rem);
+  line-height: 1.2;
+}
+
+.trust-bar .trust-circle span {
+  font-size: clamp(0.53rem, 0.9vw, 0.68rem);
+  line-height: 1.25;
+}
+
+/* Keep the connecting line thin */
+.trust-bar .trust-item:not(:last-child)::after {
+  height: 2px;
+}
+
+@media (max-width: 560px) {
+  .featured {
+    margin-top: 5px;
+    margin-bottom: 0;
+  }
+
+  .trust-bar .trust-circle {
+    width: min(23vw, 106px);
+    padding: 8px 4px;
+    gap: 5px;
+    border: 1px solid #d9dfe8;
+  }
+
+  .trust-bar .trust-circle .trust-icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .trust-bar .trust-circle strong {
+    font-size: 0.53rem;
+  }
+
+  .trust-bar .trust-circle span {
+    font-size: 0.46rem;
+  }
+
+  .trust-bar .trust-item:not(:last-child)::after {
+    height: 2px;
+  }
+}
+
+/* Our Feats: noticeably larger circles */
+.trust-bar .trust-circle {
+  width: clamp(150px, 20vw, 200px);
+  aspect-ratio: 1;
+  border: 1px solid #d9dfe8;
+  padding: 18px;
+  gap: 9px;
+}
+
+.trust-bar .trust-circle .trust-icon {
+  width: 29px;
+  height: 29px;
+}
+
+.trust-bar .trust-circle strong {
+  font-size: clamp(0.72rem, 1.15vw, 0.9rem);
+}
+
+.trust-bar .trust-circle span {
+  font-size: clamp(0.6rem, 0.95vw, 0.75rem);
+}
+
+.trust-bar .trust-item:not(:last-child)::after {
+  height: 2px;
+}
+
+@media (max-width: 560px) {
+  .trust-bar .trust-circle {
+    width: min(24vw, 112px);
+    padding: 8px 4px;
+    gap: 5px;
+    border-width: 1px;
+  }
+
+  .trust-bar .trust-circle .trust-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .trust-bar .trust-circle strong {
+    font-size: 0.55rem;
+  }
+
+  .trust-bar .trust-circle span {
+    font-size: 0.48rem;
+  }
+}
