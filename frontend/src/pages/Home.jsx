@@ -365,6 +365,14 @@ export default function Home() {
     topWeekProducts.length >= 4 ? topWeekProducts : products.slice(0, 8);
 
   const spotlightProduct = heroProduct || products[0] || null;
+  const spotlightPrices = (spotlightProduct?.variants || [])
+    .filter((variant) => variant.isActive && Number.isFinite(Number(variant.price)))
+    .map((variant) => Number(variant.price));
+
+  const spotlightPrice = spotlightPrices.length
+    ? Math.min(...spotlightPrices)
+    : null;
+
 
   const testimonialItems = content.testimonials.items || [];
 
@@ -388,14 +396,15 @@ export default function Home() {
 
     trust: (
       <section className="trust-bar" key="trust">
+        <h2 className="trust-heading">Our Feats</h2>
         <div className="container trust-inner">
           {content.trustItems.map((item, index) => {
             const Icon = ICONS[item.icon] || Shield;
 
             return (
               <div className="trust-item" key={`${item.title}-${index}`}>
-                <Icon size={22} />
-                <div>
+                <div className="trust-circle">
+                  <Icon className="trust-icon" size={21} />
                   <strong>{item.title}</strong>
                   <span>{item.description}</span>
                 </div>
@@ -409,60 +418,52 @@ export default function Home() {
     story: (
       <section className="story product-spotlight" key="story">
         <div className="container story-grid">
-          <div className="story-content reveal">
-            <p className="spotlight-eyebrow">Product spotlight</p>
-            <h2 className="section-title">
-              {spotlightProduct?.name
-                ? spotlightProduct.name
-                : content.story.title.split("\n").map((line, index) => (
-                    <span key={index}>
-                      {index > 0 && <br />}
-                      {line}
-                    </span>
-                  ))}
-            </h2>
-            <p>
-              {spotlightProduct?.description || content.story.paragraph1}
-            </p>
-            <p>{content.story.paragraph2}</p>
-            <div className="story-rating">
-              <div className="stars">★★★★★</div>
-              <span>{content.story.rating}</span>
-            </div>
-            <Link
-              to={
-                spotlightProduct
-                  ? `/product/${spotlightProduct.id}`
-                  : content.story.buttonLink || "/shop"
-              }
-              className="btn btn-dark"
-            >
-              {spotlightProduct ? "View product" : content.story.buttonText}
-              <ArrowRight size={16} />
-            </Link>
-          </div>
+          <p className="spotlight-eyebrow">Featured</p>
+
           <div className="story-images story-images-single reveal">
             {spotlightProduct?.image || content.story.image1 || content.story.image2 ? (
               <div
                 className="story-img main"
                 role="img"
-                aria-label={spotlightProduct?.name || "Product spotlight"}
+                aria-label={spotlightProduct?.name || "Featured product"}
                 style={{
-                  backgroundImage: `url("${
-                    spotlightProduct?.image ||
-                    content.story.image1 ||
-                    content.story.image2
-                  }")`,
+                  backgroundImage: `url("${spotlightProduct?.image || content.story.image1 || content.story.image2}")`,
                 }}
               />
             ) : (
               <div className="story-img main" />
             )}
           </div>
+
+          <div className="spotlight-info reveal">
+            <h2 className="spotlight-name">
+              {spotlightProduct?.name || content.story.title.replace("\n", " ")}
+            </h2>
+
+            {spotlightPrice !== null && (
+              <p className="spotlight-price">
+                ${spotlightPrice.toFixed(2)}
+              </p>
+            )}
+
+            <p className="spotlight-description">
+              {spotlightProduct?.description || content.story.paragraph1}
+            </p>
+
+            <Link
+              to={
+                spotlightProduct
+                  ? `/product/${spotlightProduct.id}`
+                  : content.story.buttonLink || "/shop"
+              }
+              className="spotlight-view"
+            >
+              View <ArrowRight size={15} />
+            </Link>
+          </div>
         </div>
       </section>
     ),
-
 
     featured: (
       <section
@@ -484,7 +485,7 @@ export default function Home() {
       >
         <div className="container">
           <div className="section-header featured-header reveal">
-            <h2 className="section-title">{content.featured.title}</h2>
+            <h2 className="section-title">Top Picks</h2>
             {/* View all moved to section footer */}
           </div>
 

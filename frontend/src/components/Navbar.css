@@ -75,13 +75,13 @@
   transition: filter 0.3s ease;
 }
 
-/* Light logo treatment when over dark hero */
+/* Preserve the original brand logo colours over the hero */
 .navbar.on-dark.is-top .logo-text {
-  color: #fff;
+  color: var(--orange, #ff6b35);
 }
 
 .navbar.on-dark.is-top .logo-image {
-  filter: brightness(0) invert(1);
+  filter: none;
 }
 
 .nav-links {
