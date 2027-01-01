@@ -5,19 +5,27 @@
   right: 0;
   z-index: 100;
   background: transparent;
-  border-bottom: 1px solid transparent;
-  transition: background 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
+  border-bottom: none;
+  transition:
+    background 0.35s ease,
+    border-color 0.35s ease,
+    backdrop-filter 0.35s ease,
+    color 0.25s ease;
 }
 
-.navbar.is-scrolled {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+/* Frosted bar only after leaving hero */
+.navbar.is-scrolled.on-light {
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-bottom: none;
 }
 
 .navbar.is-scrolled.on-dark {
-  background: rgba(11, 26, 46, 0.72);
-  border-bottom-color: rgba(255, 255, 255, 0.08);
+  background: rgba(11, 26, 46, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-bottom: none;
 }
 
 .navbar-inner {
@@ -28,21 +36,19 @@
   gap: 24px;
 }
 
-/* Logo: visible at top, hidden when scrolled */
 .logo {
   display: flex;
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--navy);
-  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease,
+    filter 0.3s ease;
 }
 
 .logo.logo-visible {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
+  transform: none;
   pointer-events: auto;
 }
 
@@ -53,17 +59,12 @@
   pointer-events: none;
 }
 
-.logo-icon {
-  color: var(--orange);
-  font-size: 1.1rem;
-}
-
 .logo-text {
   font-family: var(--font-display);
   font-size: 1.45rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--orange);
+  color: var(--orange, #ff6b35);
+  transition: color 0.25s ease;
 }
 
 .logo-image {
@@ -71,6 +72,16 @@
   height: auto;
   max-height: 52px;
   object-fit: contain;
+  transition: filter 0.3s ease;
+}
+
+/* Light logo treatment when over dark hero */
+.navbar.on-dark.is-top .logo-text {
+  color: #fff;
+}
+
+.navbar.on-dark.is-top .logo-image {
+  filter: brightness(0) invert(1);
 }
 
 .nav-links {
@@ -81,15 +92,14 @@
 .nav-links a {
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-muted, #5c6570);
   transition: color 0.2s;
 }
 
 .nav-links a:hover {
-  color: var(--navy);
+  color: var(--navy, #0b1a2e);
 }
 
-/* Actions: hidden at top, visible when scrolled */
 .nav-actions {
   display: flex;
   align-items: center;
@@ -107,7 +117,7 @@
 .nav-actions.actions-visible {
   opacity: 1;
   visibility: visible;
-  transform: translateY(0);
+  transform: none;
   pointer-events: auto;
 }
 
@@ -119,24 +129,30 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: var(--navy);
+  color: var(--navy, #0b1a2e);
   transition: background 0.2s, color 0.25s;
 }
 
 .icon-btn:hover {
-  background: var(--cream);
+  background: var(--cream, #f0ede8);
 }
 
-/* White icons over dark sections */
+/* Dark surface → white chrome */
 .navbar.on-dark .icon-btn {
   color: #fff;
 }
 
 .navbar.on-dark .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 
-.navbar.on-dark .logo-text {
+.navbar.on-dark .nav-links a,
+.navbar.on-dark .nav-track-btn {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.navbar.on-dark .nav-links a:hover,
+.navbar.on-dark .nav-track-btn:hover {
   color: #fff;
 }
 
@@ -146,8 +162,8 @@
   right: 4px;
   width: 18px;
   height: 18px;
-  background: var(--orange);
-  color: white;
+  background: var(--orange, #ff6b35);
+  color: #fff;
   font-size: 0.65rem;
   font-weight: 700;
   border-radius: 50%;
@@ -166,11 +182,11 @@
     top: 72px;
     left: 0;
     right: 0;
-    background: white;
+    background: #fff;
     flex-direction: column;
     padding: 24px;
     gap: 16px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border, #e4dfd8);
     transform: translateY(-120%);
     opacity: 0;
     pointer-events: none;
@@ -183,6 +199,16 @@
     pointer-events: all;
   }
 
+  .navbar.on-dark .nav-links {
+    background: #fff;
+  }
+
+  .navbar.on-dark .nav-links a,
+  .navbar.on-dark .nav-links .nav-track-btn,
+  .navbar.on-dark .mobile-account-link {
+    color: var(--text-muted, #5c6570);
+  }
+
   .mobile-toggle {
     display: flex;
   }
@@ -191,35 +217,12 @@
 .nav-track-btn {
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-muted, #5c6570);
   background: none;
   border: none;
   cursor: pointer;
   padding: 0;
   font-family: inherit;
-}
-
-.nav-track-btn:hover {
-  color: var(--navy);
-}
-
-.nav-user {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.nav-user-name {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--navy);
-  display: none;
-}
-
-@media (min-width: 900px) {
-  .nav-user-name {
-    display: inline;
-  }
 }
 
 .mobile-account-link {
@@ -236,13 +239,9 @@
     align-items: center;
     gap: 12px;
     padding: 10px 0;
-    color: var(--text-muted);
+    color: var(--text-muted, #5c6570);
     font-size: 0.9rem;
     font-weight: 500;
-  }
-
-  .mobile-account-link:hover {
-    color: var(--navy);
   }
 }
 
@@ -250,24 +249,4 @@
   .desktop-account-link {
     display: flex;
   }
-}
-
-@media (max-width: 900px) {
-  .nav-links .nav-track-btn {
-    display: block;
-    width: 100%;
-    padding: 0;
-    margin: 0;
-    text-align: left;
-    font-family: inherit;
-    font-size: 0.9rem;
-    font-weight: 500;
-    line-height: normal;
-    color: var(--text-muted);
-  }
-}
-
-/* Offset page content under fixed navbar when not over hero */
-body {
-  /* hero is full-bleed under nav; other pages keep breathing room via layout */
 }

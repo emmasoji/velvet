@@ -8,17 +8,39 @@ import TrackOrderModal from "./TrackOrderModal";
 import SearchModal from "./SearchModal";
 import "./Navbar.css";
 
-function isDarkColor(rgb) {
-  if (!rgb || rgb === "transparent" || rgb === "rgba(0, 0, 0, 0)") return false;
-  const m = rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-  if (!m) return false;
-  const r = Number(m[1]);
-  const g = Number(m[2]);
-  const b = Number(m[3]);
-  // perceived luminance
-  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return lum < 0.45;
+function parseRgb(str) {
+  if (!str) return null;
+  const m = String(str).match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!m) return null;
+  const a = m[4] !== undefined ? Number(m[4]) : 1;
+  if (a < 0.15) return null; // treat nearly transparent as no color
+  return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a };
 }
+
+function luminance({ r, g, b }) {
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+/** Walk up from an element until a solid-ish background is found */
+function sampleSurface(el) {
+  let node = el;
+  while (node && node !== document.documentElement) {
+    if (node.hasAttribute?.("data-nav-dark")) return { dark: true, source: "attr" };
+    if (node.hasAttribute?.("data-nav-light")) return { dark: false, source: "attr" };
+
+    const style = window.getComputedStyle(node);
+    const bg = parseRgb(style.backgroundColor);
+    if (bg) {
+      // gradients often leave computed bg transparent; check class hints
+      return { dark: luminance(bg) < 0.52, source: "bg", lum: luminance(bg) };
+    }
+    node = node.parentElement;
+  }
+  return { dark: false, source: "default" };
+}
+
+const DARK_HINT =
+  ".hero, .hero-gallery, .testimonials, .cta-banner, .trust-bar.is-dark, [data-nav-dark]";
 
 export default function Navbar() {
   const { totalItems, openCart } = useCart();
@@ -29,7 +51,7 @@ export default function Navbar() {
   const [trackOpen, setTrackOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [onDark, setOnDark] = useState(false);
+  const [onDark, setOnDark] = useState(true); // hero starts dark
 
   const mobileMenuRef = useRef(null);
   const mobileToggleRef = useRef(null);
@@ -37,7 +59,6 @@ export default function Navbar() {
 
   useEffect(() => {
     if (!mobileOpen) return;
-
     const handleOutsideClick = (event) => {
       if (
         mobileMenuRef.current?.contains(event.target) ||
@@ -47,7 +68,6 @@ export default function Navbar() {
       }
       setMobileOpen(false);
     };
-
     document.addEventListener("pointerdown", handleOutsideClick);
     return () => document.removeEventListener("pointerdown", handleOutsideClick);
   }, [mobileOpen]);
@@ -55,62 +75,75 @@ export default function Navbar() {
   useEffect(() => {
     let ticking = false;
 
-    const update = () => {
+    const measure = () => {
       ticking = false;
+      const y = window.scrollY || window.pageYOffset;
       const hero = document.querySelector(".hero, .hero-gallery, section.hero");
       const threshold = hero
-        ? hero.offsetTop + hero.offsetHeight * 0.65
-        : 120;
+        ? Math.max(hero.offsetTop + hero.offsetHeight * 0.55, 80)
+        : 100;
+      const pastHero = y > threshold;
+      setScrolled(pastHero);
 
-      const y = window.scrollY || window.pageYOffset;
-      setScrolled(y > threshold);
+      const navH = headerRef.current?.offsetHeight || 72;
+      // Probe several points under the bar (left / center / right)
+      const probes = [
+        [Math.floor(window.innerWidth * 0.2), navH + 6],
+        [Math.floor(window.innerWidth * 0.5), navH + 6],
+        [Math.floor(window.innerWidth * 0.8), navH + 6],
+        [Math.floor(window.innerWidth * 0.5), navH + 24],
+      ];
 
-      // sample color just under the navbar
-      const probeY = Math.min(
-        (headerRef.current?.offsetHeight || 64) + 4,
-        window.innerHeight - 2
-      );
-      const probeX = Math.floor(window.innerWidth / 2);
-      const el = document.elementFromPoint(probeX, probeY);
-      if (!el) {
-        setOnDark(false);
+      let darkVotes = 0;
+      let lightVotes = 0;
+
+      for (const [px, py] of probes) {
+        const safeY = Math.min(Math.max(py, 0), window.innerHeight - 1);
+        const safeX = Math.min(Math.max(px, 0), window.innerWidth - 1);
+        const el = document.elementFromPoint(safeX, safeY);
+        if (!el) continue;
+
+        // skip the navbar itself if hit
+        if (headerRef.current?.contains(el)) continue;
+
+        if (el.closest(DARK_HINT)) {
+          darkVotes += 2;
+          continue;
+        }
+
+        const surface = sampleSurface(el);
+        if (surface.dark) darkVotes += 1;
+        else lightVotes += 1;
+      }
+
+      // At very top over hero → force dark chrome
+      if (!pastHero && hero) {
+        setOnDark(true);
         return;
       }
 
-      let node = el;
-      let dark = false;
-      while (node && node !== document.body) {
-        const bg = window.getComputedStyle(node).backgroundColor;
-        if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") {
-          dark = isDarkColor(bg);
-          break;
-        }
-        node = node.parentElement;
-      }
-      // known dark section classes as fallback
-      if (
-        !dark &&
-        el.closest(
-          ".cta-banner, .testimonials, .trust-bar.is-dark, .hero, .hero-gallery, [data-nav-dark]"
-        )
-      ) {
-        dark = true;
-      }
-      setOnDark(dark);
+      setOnDark(darkVotes >= lightVotes);
     };
 
     const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(update);
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(measure);
+      }
     };
 
-    update();
+    measure();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    // re-check after images/layout settle
+    const t1 = setTimeout(measure, 400);
+    const t2 = setTimeout(measure, 1200);
+
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      clearTimeout(t1);
+      clearTimeout(t2);
     };
   }, []);
 
@@ -120,7 +153,7 @@ export default function Navbar() {
   const navClass = [
     "navbar",
     scrolled ? "is-scrolled" : "is-top",
-    onDark ? "on-dark" : "",
+    onDark ? "on-dark" : "on-light",
     mobileOpen ? "menu-open" : "",
   ]
     .filter(Boolean)
@@ -133,7 +166,6 @@ export default function Navbar() {
           <Link
             to="/"
             className={`logo ${scrolled ? "logo-hidden" : "logo-visible"}`}
-            style={{ width: "60px" }}
             onClick={closeMobileMenu}
           >
             {branding.logoUrl ? (
@@ -141,7 +173,7 @@ export default function Navbar() {
                 className="logo-image"
                 src={branding.logoUrl}
                 alt="Ovelle"
-                style={{ width: `${branding.logoWidth}px` }}
+                style={{ width: `${branding.logoWidth || 60}px` }}
               />
             ) : (
               <span className="logo-text">ovelle</span>
@@ -155,7 +187,6 @@ export default function Navbar() {
             <Link to="/shop" onClick={closeMobileMenu}>
               Shop
             </Link>
-
             <button
               className="nav-track-btn"
               onClick={() => {
@@ -165,7 +196,6 @@ export default function Navbar() {
             >
               Track Order
             </button>
-
             <Link
               to={accountPath}
               className="mobile-account-link"
@@ -196,7 +226,6 @@ export default function Navbar() {
               to={accountPath}
               className="icon-btn desktop-account-link"
               aria-label={isCustomer ? "My account" : "Customer sign in"}
-              title={isCustomer ? "My account" : "Customer sign in"}
               onClick={closeMobileMenu}
             >
               <User size={20} />
