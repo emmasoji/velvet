@@ -2343,3 +2343,11 @@
   text-decoration: line-through;
 }
 
+/* Orange product quantity-increase icon and bag placeholder */
+.pd-quantity-control button:last-child:not(:disabled) {
+  color: #d97745;
+}
+
+.pd-gallery-placeholder {
+  color: #d97745;
+}

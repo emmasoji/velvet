@@ -1,3 +1,7 @@
+.container.navbar-inner {
+  padding: 10px;
+}
+
 .navbar {
   position: fixed;
   top: 0;
@@ -103,6 +107,7 @@
 .nav-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
 }
@@ -296,3 +301,8 @@
 }
 /* end navbar-shop */
 
+/* Orange shopping bag icon in the navbar */
+.navbar .cart-btn,
+.navbar.on-dark .cart-btn {
+  color: #d97745;
+}

@@ -181,3 +181,8 @@
   color: var(--text-muted, #777);
   font-size: 0.8rem;
 }
+
+/* Orange quantity-increase icon */
+.qty-controls button:last-child {
+  color: #d97745;
+}
