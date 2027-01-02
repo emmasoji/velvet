@@ -76,10 +76,39 @@ export default function Navbar() {
 
   useEffect(() => {
     let ticking = false;
+    let lastY = window.scrollY || window.pageYOffset;
+    let railDocumentTop = null;
 
     const measure = () => {
       ticking = false;
       const y = window.scrollY || window.pageYOffset;
+
+      if (isShopPage) {
+        const rail = document.querySelector(".shop-cat-scroll");
+
+        if (rail && railDocumentTop === null) {
+          railDocumentTop = rail.getBoundingClientRect().top + y;
+        }
+
+        let categoryNavActive = false;
+
+        if (railDocumentTop !== null && y > railDocumentTop + 8) {
+          if (y < lastY - 2) categoryNavActive = true;
+          else if (y > lastY + 2) categoryNavActive = false;
+          else categoryNavActive =
+            document.documentElement.classList.contains("shop-category-nav-active");
+        }
+
+        document.documentElement.classList.toggle(
+          "shop-category-nav-active",
+          categoryNavActive
+        );
+      } else {
+        document.documentElement.classList.remove("shop-category-nav-active");
+      }
+
+      lastY = y;
+
       const hero = document.querySelector(".hero, .hero-gallery, section.hero");
       const threshold = hero
         ? Math.max(hero.offsetTop + hero.offsetHeight * 0.55, 80)
@@ -87,7 +116,7 @@ export default function Navbar() {
       const pastHero = y > threshold;
       setScrolled(pastHero);
 
-      const navH = headerRef.current?.offsetHeight || 72;
+      const navH = headerRef.current?.offsetHeight || 58;
       // Probe several points under the bar (left / center / right)
       const probes = [
         [Math.floor(window.innerWidth * 0.2), navH + 6],
@@ -146,8 +175,9 @@ export default function Navbar() {
       window.removeEventListener("resize", onScroll);
       clearTimeout(t1);
       clearTimeout(t2);
+      document.documentElement.classList.remove("shop-category-nav-active");
     };
-  }, []);
+  }, [isShopPage]);
 
   const accountPath = isCustomer ? "/account" : "/account/login";
   const closeMobileMenu = () => setMobileOpen(false);

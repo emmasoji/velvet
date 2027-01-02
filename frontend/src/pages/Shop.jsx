@@ -29,34 +29,60 @@ export default function Shop() {
         <div className="shop-cat-scroll" role="navigation" aria-label="Categories">
           <Link
             to="/shop"
-            className={`shop-cat-chip${!selectedSlug ? " is-active" : ""}`}
+            className={`shop-category-card${!selectedSlug ? " is-active" : ""}`}
+            aria-label="All products"
           >
-            All
+            <span className="shop-category-visual">
+              <img src="/product-icons/adult.svg" alt="" />
+            </span>
+            <span className="shop-category-label">All</span>
           </Link>
+
           {categories.map((cat) => {
             const active =
               selectedSlug === cat.slug || selectedSlug === String(cat.id);
+
+            const categoryText = `${cat.name} ${cat.slug || ""}`.toLowerCase();
+
+            const iconRules = [
+              [["anal"], "anal-sex-toys.svg"],
+              [["vibrator", "egg"], "vibrator.svg"],
+              [["dildo", "harness"], "dildo-harnesses.svg"],
+              [["male", "enhancement"], "male-enhancement.svg"],
+              [["underwear", "lingerie", "brief"], "underwear.svg"],
+              [["lubricant", "lube"], "personal-lubricant.svg"],
+              [["condom", "contracept"], "contraception.svg"],
+              [["bondage", "handcuff", "restraint"], "handcuffs-key.svg"],
+              [["gag"], "ball-gags.svg"],
+              [["doll"], "silicone-doll.svg"],
+              [["whip"], "whip.svg"],
+              [["tenga"], "tenga.svg"],
+              [["sex toy", "sex-toy", "toy"], "sex-toys.svg"],
+            ];
+
+            const matchedIcon = iconRules.find(([words]) =>
+              words.some((word) => categoryText.includes(word))
+            );
+
+            const icon = matchedIcon ? matchedIcon[1] : "adult.svg";
+
             return (
               <Link
                 key={cat.id}
                 to={`/shop?cat=${encodeURIComponent(cat.slug || cat.id)}`}
-                className={`shop-cat-chip${active ? " is-active" : ""}`}
+                className={`shop-category-card${active ? " is-active" : ""}`}
+                aria-label={cat.name}
               >
-                {cat.name}
+                <span className="shop-category-visual">
+                  <img src={`/product-icons/${icon}`} alt="" />
+                </span>
+                <span className="shop-category-label">{cat.name}</span>
               </Link>
             );
           })}
         </div>
 
         <div className="shop-cat-divider" aria-hidden="true" />
-
-        {selectedSlug && (
-          <div className="shop-header">
-            <h1 className="section-title">
-              {selectedCategory?.name || "Category not found"}
-            </h1>
-          </div>
-        )}
 
         {error && (
           <p className="admin-note" role="alert">
