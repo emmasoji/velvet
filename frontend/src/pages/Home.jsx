@@ -158,18 +158,17 @@ const DEFAULT_CONTENT = {
     topWeek: true,
     categories: true,
     testimonials: true,
-    cta: true,
+    cta: false,
   },
 
   sectionOrder: [
     "hero",
-    "featured",
     "story",
+    "featured",
     "topWeek",
     "trust",
     "categories",
     "testimonials",
-    "cta",
   ],
 };
 
@@ -331,7 +330,7 @@ export default function Home() {
           products.find((product) => String(product.id) === String(id)),
         )
         .filter(Boolean)
-    : products.slice(0, 3);
+    : products.slice(0, 6);
 
   const heroProduct =
     products.find(
@@ -485,11 +484,11 @@ export default function Home() {
       >
         <div className="container">
           <div className="section-header featured-header reveal">
-            <h2 className="section-title">Top Picks</h2>
+            <h2 className="section-title">Most viewed</h2>
             {/* View all moved to section footer */}
           </div>
 
-          <div className="product-grid home-featured-grid">
+          <div className="product-grid home-featured-grid most-viewed-track">
             {featuredProducts.map((product, index) => (
               <div
                 key={product.id}
@@ -515,6 +514,28 @@ export default function Home() {
       </section>
     ),
 
+
+
+    topWeek: (
+      <section className="top-week" key="topWeek">
+        <div className="container">
+          <div className="section-head reveal">
+            <h2 className="section-title">Most recent</h2>
+            <Link to="/shop" className="section-head-link">
+              Continue to shop <ArrowRight size={14} />
+            </Link>
+          </div>
+          <div className="top-week-grid">
+            {topWeekList.map((product, index) => (
+              <div key={product.id} className="reveal" style={{ transitionDelay: `${index * 50}ms` }}>
+                <ProductCard product={product} variant="home-featured" />
+              </div>
+            ))}
+            {!productsLoading && topWeekList.length === 0 && <p>No products yet.</p>}
+          </div>
+        </div>
+      </section>
+    ),
 
     categories: (
       <section className="categories product-range" key="categories">
@@ -561,6 +582,16 @@ export default function Home() {
       <section className="testimonials" key="testimonials">
         <div className="container">
           <div className="testimonials-heading reveal">
+            <h2 className="section-title">
+              {(content.testimonials.title || "From people who bought them")
+                .split("\n")
+                .map((line, i) => (
+                  <span key={i}>
+                    {i > 0 && <br />}
+                    {line}
+                  </span>
+                ))}
+            </h2>
             <p className="testimonials-sub">{content.testimonials.subtitle}</p>
           </div>
 
@@ -612,6 +643,39 @@ export default function Home() {
               Customer stories will appear here soon.
             </p>
           )}
+        </div>
+      </section>
+    ),
+
+
+    cta: (
+      <section
+        className="cta-banner"
+        key="cta"
+        data-nav-dark
+        style={
+          content.cta.backgroundImage
+            ? {
+                backgroundImage: `linear-gradient(rgba(11,26,46,0.72), rgba(11,26,46,0.72)), url("${content.cta.backgroundImage}")`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }
+            : undefined
+        }
+      >
+        <div className="container cta-inner">
+          <div className="cta-content reveal">
+            <h2>
+              {(content.cta.title || "").split("\\n").map((line, i) => (
+                <span key={i}>{i > 0 && <br />}{line}</span>
+              ))}
+            </h2>
+            <p>{content.cta.description}</p>
+            <Link to={content.cta.buttonLink || "/shop"} className="btn btn-primary">
+              {content.cta.buttonText}
+              <ArrowRight size={18} />
+            </Link>
+          </div>
         </div>
       </section>
     ),

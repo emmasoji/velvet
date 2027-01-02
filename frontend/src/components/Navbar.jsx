@@ -1,5 +1,5 @@
-import { Link } from "react-router-dom";
-import { Search, ShoppingBag, Menu, X, User } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Search, ShoppingBag, Menu, X, User, ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
@@ -46,6 +46,8 @@ export default function Navbar() {
   const { totalItems, openCart } = useCart();
   const { isCustomer } = useAuth();
   const branding = useBranding();
+  const location = useLocation();
+  const isShopPage = location.pathname === "/shop" || location.pathname.startsWith("/shop/");
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [trackOpen, setTrackOpen] = useState(false);
@@ -152,8 +154,9 @@ export default function Navbar() {
 
   const navClass = [
     "navbar",
-    scrolled ? "is-scrolled" : "is-top",
-    onDark ? "on-dark" : "on-light",
+    isShopPage ? "is-shop" : "",
+    isShopPage || scrolled ? "is-scrolled" : "is-top",
+    onDark && !isShopPage ? "on-dark" : "on-light",
     mobileOpen ? "menu-open" : "",
   ]
     .filter(Boolean)
@@ -165,7 +168,15 @@ export default function Navbar() {
         <div className="container navbar-inner">
           <Link
             to="/"
-            className={`logo ${scrolled ? "logo-hidden" : "logo-visible"}`}
+            className={`nav-back-btn ${isShopPage ? "is-visible" : ""}`}
+            aria-label="Back to home"
+            onClick={closeMobileMenu}
+          >
+            <ChevronLeft size={24} />
+          </Link>
+          <Link
+            to="/"
+            className={`logo ${isShopPage || scrolled ? "logo-hidden" : "logo-visible"}`}
             onClick={closeMobileMenu}
           >
             {branding.logoUrl ? (
@@ -207,9 +218,7 @@ export default function Navbar() {
           </nav>
 
           <div
-            className={`nav-actions ${
-              scrolled ? "actions-visible" : "actions-hidden"
-            }`}
+            className={`nav-actions ${isShopPage || scrolled ? "actions-visible" : "actions-hidden"}`}
           >
             <button
               className="icon-btn"

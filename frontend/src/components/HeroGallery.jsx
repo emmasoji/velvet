@@ -56,7 +56,7 @@ export default function HeroGallery({
                 src={src}
                 alt=""
                 className="hero-gallery-img"
-                fetchPriority={i === 0 ? "high" : "low"}
+                fetchpriority={i === 0 ? "high" : "low"}
               />
               <div className="hero-gallery-overlay" />
             </div>

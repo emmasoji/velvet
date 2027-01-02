@@ -250,3 +250,49 @@
     display: flex;
   }
 }
+
+
+/* Shop page: back chevron, hide logo, keep actions */
+.nav-back-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--navy, #0b1a2e);
+  flex-shrink: 0;
+}
+
+.nav-back-btn.is-visible {
+  display: flex;
+}
+
+.navbar.is-shop .logo {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.navbar.is-shop .nav-actions {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+.navbar.is-shop {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: none;
+}
+
+.navbar.is-shop .icon-btn,
+.navbar.is-shop .nav-back-btn {
+  color: var(--navy, #0b1a2e);
+}
+/* end navbar-shop */
+

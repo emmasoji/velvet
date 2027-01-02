@@ -53,3 +53,61 @@
     gap: 12px;
   }
 }
+
+
+/* Category chips — horizontal scroll */
+.shop-page {
+  padding-top: 88px;
+}
+
+.shop-cat-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 14px;
+  margin: 0 0 0;
+  scrollbar-width: none;
+}
+
+.shop-cat-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.shop-cat-chip {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  border: 1.5px solid var(--border, #e4dfd8);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--ink, #0b1a2e);
+  background: #fff;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.shop-cat-chip:hover {
+  border-color: var(--accent, #ff6b35);
+  color: var(--accent, #ff6b35);
+}
+
+.shop-cat-chip.is-active {
+  border-color: var(--ink, #0b1a2e);
+  background: var(--ink, #0b1a2e);
+  color: #fff;
+}
+
+/* Thick line before products */
+.shop-cat-divider {
+  height: 4px;
+  width: 100%;
+  background: var(--ink, #0b1a2e);
+  border-radius: 2px;
+  margin: 0 0 24px;
+  opacity: 0.85;
+}
+/* end shop-cats */
+
